@@ -114,3 +114,7 @@ patient 1─n goal n─1 outcome_measure_definition
 patient 1─n document 1─n document_link (episode | encounter | condition | goal)
 document 1─n document_text (indexed)
 ```
+
+## appointment (migration 005)
+
+One row per booked slot: clinic, patient, practitioner, `starts_at`, `ends_at`, `visit_type`, `status`, optional room and notes, and `encounter_id` once the patient checks in. Back-to-back appointments are not conflicts; only `scheduled` and `arrived` rows block time.

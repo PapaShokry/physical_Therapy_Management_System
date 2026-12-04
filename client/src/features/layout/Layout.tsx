@@ -4,6 +4,7 @@ import { useI18n } from '../../ui/i18n';
 
 const items = [
   { to: '/', key: 'nav.dashboard', end: true },
+  { to: '/schedule', key: 'nav.schedule' },
   { to: '/patients', key: 'nav.patients' },
   { to: '/codes', key: 'nav.codes' },
   { to: '/coding', key: 'nav.coding' },

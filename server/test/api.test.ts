@@ -219,3 +219,28 @@ test('patient import previews without writing, then commits and records the batc
   assert.equal(batches[0].kind, 'patients');
   assert.ok(batches.some((b: any) => b.kind === 'interventions'));
 });
+
+test('scheduling: book, detect conflict, check in opens a draft visit', async () => {
+  const pts = (await call('GET', '/api/patients')).body.patients;
+  const [a, b] = pts;
+  const day = '2030-03-04';
+  const ok = await call('POST', '/api/appointments', { patient_id: a.id, starts_at: `${day}T10:00`, ends_at: `${day}T10:45` });
+  assert.equal(ok.status, 201);
+  const clash = await call('POST', '/api/appointments', { patient_id: b.id, starts_at: `${day}T10:30`, ends_at: `${day}T11:15` });
+  assert.equal(clash.status, 409);
+  assert.equal(clash.body.conflicts.length, 1);
+  const adjacent = await call('POST', '/api/appointments', { patient_id: b.id, starts_at: `${day}T10:45`, ends_at: `${day}T11:30` });
+  assert.equal(adjacent.status, 201, 'back-to-back is not a conflict');
+  assert.equal((await call('POST', '/api/appointments', { patient_id: a.id, starts_at: `${day}T12:00`, ends_at: `${day}T11:00` })).status, 400);
+  const list = (await call('GET', `/api/appointments?from=${day}&to=${day}`)).body.appointments;
+  assert.equal(list.length, 2);
+  const ci = await call('POST', `/api/appointments/${ok.body.id}/check-in`, {});
+  assert.equal(ci.status, 201);
+  const visit = await call('GET', `/api/encounters/${ci.body.encounter_id}`);
+  assert.equal(visit.body.encounter.status, 'draft');
+  assert.equal((await call('POST', `/api/appointments/${ok.body.id}/check-in`, {})).body.already, true);
+  // a cancelled slot frees the time
+  await call('PATCH', `/api/appointments/${adjacent.body.id}`, { status: 'cancelled' });
+  const again = await call('POST', '/api/appointments', { patient_id: b.id, starts_at: `${day}T10:45`, ends_at: `${day}T11:30` });
+  assert.equal(again.status, 201);
+});

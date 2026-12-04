@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Scheduling: weekly calendar, conflict detection, check-in that opens the visit note, unbooked-patient list. 22 tests.
+
 ## 0.2.0 - 4 December 2026
 
 Everything below is in the running app and covered by tests (21 at this release).

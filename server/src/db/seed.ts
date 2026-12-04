@@ -147,6 +147,7 @@ export function runSeed() {
 
   const doctorRow = db.prepare(`SELECT id FROM user_account WHERE role = 'doctor' LIMIT 1`).get() as any;
   seedClinical(clinicId, doctorRow?.id ?? 1);
+  seedAppointments(clinicId, doctorRow?.id ?? 1);
   console.log('Seed complete.');
 
 }
@@ -154,4 +155,19 @@ export function runSeed() {
 if (process.argv[1] && process.argv[1].endsWith('seed.ts')) {
   migrate();
   runSeed();
+}
+
+// A few synthetic appointments over the next days so the calendar is not empty.
+function seedAppointments(clinicId: number, doctorId: number) {
+  const n = (db.prepare(`SELECT COUNT(*) AS n FROM appointment`).get() as any).n;
+  if (n > 0) return;
+  const pts = db.prepare(`SELECT id FROM patient WHERE clinic_id = ? AND is_synthetic = 1 ORDER BY id`).all(clinicId) as any[];
+  const ins = db.prepare(`INSERT INTO appointment (clinic_id, patient_id, practitioner_id, starts_at, ends_at, visit_type, room)
+    VALUES (?,?,?,strftime('%Y-%m-%dT%H:%M', 'now', 'start of day', ?), strftime('%Y-%m-%dT%H:%M', 'now', 'start of day', ?), ?, ?)`);
+  pts.slice(0, 6).forEach((p, i) => {
+    const day = 1 + Math.floor(i / 3);
+    const startH = 9 + (i % 3) * 1.5;
+    const off = (h: number) => `+${day} days`.length ? `+${Math.round(day * 24 * 60 + h * 60)} minutes` : '';
+    ins.run(clinicId, p.id, doctorId, off(startH), off(startH + 0.75), i === 0 ? 'reassessment' : 'followup', `Room ${1 + (i % 2)}`);
+  });
 }

@@ -123,3 +123,16 @@ Imported patients are real (`is_synthetic = 0`), unlike the seed.
 
 `GET /dashboard` returns `{active_patients, active_episodes, visits_this_week,
 unsigned_notes, recent_patients, outcome_coverage}`.
+
+## Scheduling
+
+All routes need a session. Times are clinic-local `YYYY-MM-DDTHH:MM`.
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /api/practitioners | Active owners and doctors who can hold appointments |
+| GET /api/appointments?from=&to=&practitioner_id= | Appointments in a day range (both days inclusive) |
+| POST /api/appointments | Book. Returns 409 with `conflicts` if the practitioner overlaps another active appointment. Send `allow_overlap: true` to book anyway |
+| PATCH /api/appointments/:id | Reschedule or set status (scheduled, arrived, completed, no_show, cancelled). Cancelled and no-show free the slot |
+| POST /api/appointments/:id/check-in | Opens a draft visit note linked to the appointment; idempotent |
+| GET /api/appointments/unbooked | Active-episode patients with no future appointment |
