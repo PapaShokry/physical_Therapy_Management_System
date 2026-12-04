@@ -3,6 +3,7 @@
 ## Unreleased
 - Scheduling: weekly calendar, conflict detection, check-in that opens the visit note, unbooked-patient list. 22 tests.
 - Money: package catalog and sessions, prepaid ledger, invoices and payments, commission rules and report, cash summary. Money routes enforce roles. 23 tests.
+- Reports: overview, role-gated CSV exports with formula-injection guard, audit of exports. 24 tests.
 
 ## 0.2.0 - 4 December 2026
 

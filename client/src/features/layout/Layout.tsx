@@ -7,6 +7,7 @@ const items = [
   { to: '/schedule', key: 'nav.schedule' },
   { to: '/patients', key: 'nav.patients' },
   { to: '/money', key: 'nav.money' },
+  { to: '/reports', key: 'nav.reports' },
   { to: '/codes', key: 'nav.codes' },
   { to: '/coding', key: 'nav.coding' },
   { to: '/exercises', key: 'nav.exercises' },

@@ -300,3 +300,31 @@ test('money: roles, deposits, prepaid payment, packages and commission', async (
     assert.equal((await call('PUT', `/api/practitioners/${docId}/commission`, { percent: 90 })).status, 403, 'only the owner sets commission');
   });
 });
+
+test('reports: overview, role gating, CSV export and formula-injection guard', async () => {
+  const { csvCell } = await import('../src/modules/reports/routes.js');
+  assert.equal(csvCell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
+  assert.equal(csvCell('a,b'), '"a,b"');
+  assert.equal(csvCell(null), '');
+  const f = '2020-01-01', t = '2035-12-31';
+  assert.equal((await call('GET', '/api/reports/overview?from=bad&to=x')).status, 400);
+  const o = (await call('GET', `/api/reports/overview?from=${f}&to=${t}`)).body;
+  assert.ok(o.visits_by_type.length > 0);
+  assert.ok(o.top_diagnoses.length > 0);
+  assert.equal(o.revenue, undefined, 'doctor does not see revenue');
+  // 2030-03-04: two active appointments from the scheduling test, none no-show
+  assert.equal(o.appointments.no_show_rate, 0);
+  const csv = await fetch(base + `/api/reports/export/visits?from=${f}&to=${t}`, { headers: { cookie } });
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get('content-type') ?? '', /text\/csv/);
+  const text = await csv.text();
+  assert.ok(text.startsWith('id,date,mrn,type,status,practitioner,diagnoses'));
+  assert.ok(!/Hassan|Nabil/.test(text.split('\n').slice(1).map((l) => l.split(',')[2]).join('')), 'MRN only, no patient names');
+  assert.equal((await call('GET', `/api/reports/export/invoices?from=${f}&to=${t}`)).status, 403, 'doctor cannot export invoices');
+  await asRole('owner@demo.physioflow.app', 'demo-owner-2026', async () => {
+    const own = (await call('GET', `/api/reports/overview?from=${f}&to=${t}`)).body;
+    assert.equal(own.revenue.total, own.revenue.invoices + own.revenue.packages);
+    assert.ok(own.revenue.total >= 380000);
+    assert.equal((await call('GET', `/api/reports/export/invoices?from=${f}&to=${t}`)).status, 200);
+  });
+});

@@ -9,6 +9,7 @@ const DICT: Record<string, { en: string; ar: string }> = {
   'nav.dashboard': { en: 'Dashboard', ar: 'لوحة التحكم' },
   'nav.schedule': { en: 'Schedule', ar: 'المواعيد' },
   'nav.money': { en: 'Money', ar: 'المحاسبة' },
+  'nav.reports': { en: 'Reports', ar: 'التقارير' },
   'nav.patients': { en: 'Patients', ar: 'المرضى' },
   'nav.codes': { en: 'Codes', ar: 'الأكواد' },
   'nav.coding': { en: 'Coding', ar: 'الترميز' },

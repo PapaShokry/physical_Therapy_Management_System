@@ -166,7 +166,7 @@ function seedAppointments(clinicId: number, doctorId: number) {
   const ins = db.prepare(`INSERT INTO appointment (clinic_id, patient_id, practitioner_id, starts_at, ends_at, visit_type, room)
     VALUES (?,?,?,strftime('%Y-%m-%dT%H:%M', 'now', 'start of day', ?), strftime('%Y-%m-%dT%H:%M', 'now', 'start of day', ?), ?, ?)`);
   pts.slice(0, 6).forEach((p, i) => {
-    const day = 1 + Math.floor(i / 3);
+    const day = Math.floor(i / 3);
     const startH = 9 + (i % 3) * 1.5;
     const off = (h: number) => `+${day} days`.length ? `+${Math.round(day * 24 * 60 + h * 60)} minutes` : '';
     ins.run(clinicId, p.id, doctorId, off(startH), off(startH + 0.75), i === 0 ? 'reassessment' : 'followup', `Room ${1 + (i % 2)}`);

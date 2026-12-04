@@ -157,3 +157,14 @@ Amounts are integers in minor units (piasters). Fractions are rejected, not roun
 | GET /api/money/summary?from=&to= | Cash received by method, deposits, unpaid invoices, prepaid owed |
 
 Commission rule: service invoices count when fully paid in range; package sales are not counted, package sessions count when used (price paid divided by sessions).
+
+## Reports
+
+| Method and path | Roles | Purpose |
+| --- | --- | --- |
+| GET /api/reports/overview?from=&to= | owner, doctor | Visits by type and practitioner, new patients, top diagnoses, appointment status and no-show rate (against appointments not cancelled in advance). Owners also get revenue earned |
+| GET /api/reports/export/visits | owner, doctor | CSV of visits with diagnosis codes |
+| GET /api/reports/export/appointments | owner, doctor, frontdesk | CSV of appointments |
+| GET /api/reports/export/invoices | owner, frontdesk | CSV of invoices and payments in EGP |
+
+CSV files carry the MRN, not names, and cells that start with = + - or @ are prefixed with an apostrophe so a spreadsheet does not run them as formulas. Every export is written to the audit log.
