@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useDebounced } from '../../ui/useDebounced';
+import { useI18n } from '../../ui/i18n';
 
 export default function ExercisesPage() {
+  const { t } = useI18n();
   const [q, setQ] = useState(''); const dq = useDebounced(q);
   const [region, setRegion] = useState(''); const [category, setCategory] = useState('');
   const [filters, setFilters] = useState<any>({ regions: [], categories: [] });
@@ -15,7 +17,7 @@ export default function ExercisesPage() {
   const ar = sheetLang === 'ar' && open?.name_ar;
   return (
     <div>
-      <div className="spread"><h1>Exercise library</h1>
+      <div className="spread"><h1>{t('nav.exercises')}</h1>
         <div className="row">
           <span className="muted small">Patient sheet:</span>
           <button className={`btn ${sheetLang === 'en' ? '' : 'ghost'}`} style={{ padding: '4px 10px' }} onClick={() => setSheetLang('en')}>EN</button>

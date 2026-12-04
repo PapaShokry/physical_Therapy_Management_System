@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import CodePicker from '../../ui/CodePicker';
 import { useDebounced } from '../../ui/useDebounced';
+import { useI18n } from '../../ui/i18n';
 
 export default function CodesPage() {
+  const { t } = useI18n();
   const [q, setQ] = useState('');
   const dq = useDebounced(q);
   const [usage, setUsage] = useState<any[]>([]);
@@ -16,7 +18,7 @@ export default function CodesPage() {
   useEffect(() => { if (sel) api(`/api/codes/usage/${sel}`).then((r) => setPts(r.patients)); }, [sel]);
   return (
     <div>
-      <h1>Codes</h1>
+      <h1>{t('nav.codes')}</h1>
       <div className="tagline">{systems.map((s) => `${s.name} ${s.version}: ${s.codes.toLocaleString()} codes`).join(' · ')}. CPT is not bundled; import codes you license.</div>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 14 }}>
         <div className="card"><h2>Look up a code</h2><CodePicker onPick={(c) => setSel(c.code)} />

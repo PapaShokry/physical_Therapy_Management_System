@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, post } from '../../api';
+import { useI18n } from '../../ui/i18n';
 
 const UNIT_RULES = [
   { v: 'eight_minute', label: '8-minute rule (8 min = 1 unit, 23 = 2, 38 = 3)' },
@@ -9,6 +10,7 @@ const UNIT_RULES = [
 ];
 
 export default function CodingPage() {
+  const { t } = useI18n();
   const [quality, setQuality] = useState<any>(null);
   const [interventions, setInterventions] = useState<any[]>([]);
   const [payers, setPayers] = useState<any[]>([]);
@@ -43,7 +45,7 @@ export default function CodingPage() {
 
   return (
     <div>
-      <h1>Coding</h1>
+      <h1>{t('nav.coding')}</h1>
       <div className="tagline">Minutes become units by the payer's rule. ICD-10-CM ships with the app; CPT is imported only from codes the clinic owns.</div>
 
       {quality && <>

@@ -100,9 +100,10 @@ box for codes your clinic is licensed to use (CPT is never bundled).
 
 1. **Synthetic patients.** The demo data is invented and labelled `synthetic`. Do not
    enter a real patient into the demo database; start a real clinic database instead.
-2. **Arabic.** The interface switches direction with the EN / ع control, and patient
-   sheets print in Arabic. Clinical terms stay English, because that is what the codes and
-   the insurers use.
+2. **Arabic.** Patient sheets print fully in Arabic, and the EN / ع control in the sidebar
+   switches the interface direction and the navigation. Page bodies and table headers are
+   still English at this release: clinical terms and codes stay English on purpose, and the
+   remaining interface strings are being translated. Patient-facing output comes first.
 
 ## Keyboard habits that save time
 

@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api';
+import { useI18n } from '../../ui/i18n';
 
 export default function OutcomesPage() {
+  const { t } = useI18n();
   const [measures, setMeasures] = useState<any[]>([]);
   const [code, setCode] = useState('NPRS');
   const [d, setD] = useState<any>(null);
@@ -12,7 +14,7 @@ export default function OutcomesPage() {
   const rows = d?.patients ?? [];
   return (
     <div>
-      <h1>Outcomes</h1><div className="tagline">First reading against latest, per patient. Positive change always means better.</div>
+      <h1>{t('nav.outcomes')}</h1><div className="tagline">First reading against latest, per patient. Positive change always means better.</div>
       <select className="input" style={{ width: 320, margin: '12px 0' }} value={code} onChange={(e) => setCode(e.target.value)}>{measures.map((m) => <option key={m.code} value={m.code}>{m.code} - {m.name}</option>)}</select>
       {d && <>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>

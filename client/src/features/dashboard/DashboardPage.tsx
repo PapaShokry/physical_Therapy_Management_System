@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
+import { useI18n } from '../../ui/i18n';
 
 export default function DashboardPage() {
+  const { t } = useI18n();
   const [d, setD] = useState<any>(null);
   useEffect(() => { api('/api/dashboard').then(setD); }, []);
   if (!d) return <div>Loading...</div>;
   const kpis = [['Active patients', d.active_patients], ['Active episodes', d.active_episodes], ['Visits (7 days)', d.visits_this_week], ['Unsigned notes', d.unsigned_notes]];
   return (
     <div>
-      <h1>Dashboard</h1>
+      <h1>{t('nav.dashboard')}</h1>
       <div className="tagline" style={{ marginBottom: 16 }}>Clinic overview</div>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
         {kpis.map(([l, v]) => (<div className="card" key={l as string}><div className="muted small">{l}</div><div style={{ fontSize: 28, fontWeight: 700 }}>{v}</div></div>))}

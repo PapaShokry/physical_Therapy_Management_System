@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { api, post } from '../../api';
 import { useDebounced } from '../../ui/useDebounced';
 import ImportPatients from './ImportPatients';
+import { useI18n } from '../../ui/i18n';
 
 export default function PatientsPage() {
+  const { t } = useI18n();
   const [q, setQ] = useState('');
   const dq = useDebounced(q);
   const [rows, setRows] = useState<any[]>([]);
@@ -21,7 +23,7 @@ export default function PatientsPage() {
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   return (
     <div>
-      <div className="spread"><h1>Patients</h1><div className="row"><button className="btn ghost" onClick={() => setImporting(true)}>Import patients</button><button className="btn" onClick={() => setAdding(true)}>New patient</button></div></div>
+      <div className="spread"><h1>{t('nav.patients')}</h1><div className="row"><button className="btn ghost" onClick={() => setImporting(true)}>Import patients</button><button className="btn" onClick={() => setAdding(true)}>New patient</button></div></div>
       <input className="input" style={{ margin: '12px 0' }} placeholder="Search name, phone, MRN or national ID" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="card">
         <table className="t"><thead><tr><th>MRN</th><th>Name</th><th>Phone</th><th>Active episodes</th><th>Last visit</th></tr></thead>
