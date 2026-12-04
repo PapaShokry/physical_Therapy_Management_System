@@ -7,3 +7,4 @@ dist/
 server/data/*.db*
 .env
 .DS_Store
+server/data/documents/

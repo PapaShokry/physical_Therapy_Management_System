@@ -82,6 +82,24 @@ The database file is `server/data/physioflow.db` (git-ignored). Delete it and re
 Not built yet: scheduling, money, WhatsApp, multi-branch, reports.
 See `docs/ARCHITECTURE.md` for the module map and `docs/ROADMAP.md` for what comes next.
 
+## Before any real patient data goes in
+
+This repository is **public** and the seed creates **demo logins with published
+passwords**. Treat it as a demo until all of the following are done:
+
+1. Deploy a **private** instance (private hosting, access restricted, HTTPS, hosted where
+   Egyptian data-protection rules allow). Do not run real patients on a laptop copy of the demo.
+2. Start a **fresh database** and **remove the demo accounts** (`owner@`, `doctor@`,
+   `frontdesk@demo.physioflow.app`); create real users with strong, unique passwords.
+3. **Check role access**: confirm a front-desk or read-only user cannot see or change what
+   they should not (clinical notes, documents, audit log). Role enforcement beyond sign-in is
+   not yet complete in this release.
+4. Keep real patient files, database files and the `documents/` folder out of git (they are
+   git-ignored; verify before every push).
+5. Back up the database and the document store, and test a restore.
+
+Until then, import and enter **synthetic data only**.
+
 ## Documentation
 
 | Document | What it is |
