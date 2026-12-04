@@ -83,8 +83,24 @@ The database file is `server/data/physioflow.db` (git-ignored). Delete it and re
 - **Money.** Session packages, prepaid balance ledger, invoices and payments, commission per practitioner, cash summary. Whole piasters only.
 - **Reports.** Visits, diagnoses, attendance and revenue for a date range, with role-gated CSV exports.
 
-Not built yet: e-signed consent with QR, real OCR, ICF import, WhatsApp, multi-branch, Arabic page bodies. Role checks are enforced on money and reports; patient, visit and outcome routes still only require sign-in.
+Not built yet: e-signed consent with QR, real OCR, ICF import, WhatsApp, multi-branch, Arabic page bodies. Roles are enforced on the server for every route (see Roles below).
 See `docs/ARCHITECTURE.md` for the module map and `docs/ROADMAP.md` for what comes next.
+
+## Roles
+
+One central policy (`server/src/modules/auth/policy.ts`) runs before every route, with stricter checks inside money and reports. Tests in `server/test/api.test.ts` probe 20 routes for each of the four roles.
+
+| | owner | doctor | frontdesk | readonly |
+| --- | --- | --- | --- | --- |
+| Patient demographics | read, write | read, write | read, write | read |
+| Diagnoses, visits, notes, outcomes, goals, documents | read, write | read, write | none | read |
+| Calendar and check-in | read, write | read, write | read, write | read |
+| Money | read, write | read, use package sessions | read, write | none |
+| Commission, revenue in reports | yes | no | no | no |
+| Catalog changes (payers, imported codes) | yes | no | no | no |
+| Reports and CSV exports | all | visits, appointments | appointments, invoices | none |
+
+The front desk's patient view is demographics only. The server returns no diagnoses or visits to it.
 
 ## Before any real patient data goes in
 

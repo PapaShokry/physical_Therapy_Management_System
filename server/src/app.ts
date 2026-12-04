@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { authRouter, requireAuth } from './modules/auth/routes.js';
+import { accessPolicy } from './modules/auth/policy.js';
 import { patientsRouter } from './modules/patients/routes.js';
 import { codesRouter } from './modules/codes/routes.js';
 import { encountersRouter } from './modules/encounters/routes.js';
@@ -20,6 +21,7 @@ app.use(express.json({ limit: '28mb' })); // documents arrive as base64 in the J
 
 app.use('/api/auth', authRouter);
 // Everything below requires a session.
+app.use('/api', requireAuth, accessPolicy);
 app.use('/api/dashboard', requireAuth, dashboardRouter);
 app.use('/api/patients', requireAuth, patientsRouter);
 app.use('/api/codes', requireAuth, codesRouter);

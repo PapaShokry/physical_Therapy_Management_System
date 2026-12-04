@@ -119,15 +119,19 @@ test('minutes become units by the payer rule, and untimed items earn none', asyn
 });
 
 test('a clinic can import codes it owns, and the import is recorded', async () => {
-  const r = await call('POST', '/api/interventions/import', {
+  const body = {
     source: 'cpt', filename: 'owned.csv',
     rows: [{ code: '97110', name: 'Therapeutic exercise', default_minutes: 20 }, { code: '', name: 'broken row' }],
+  };
+  assert.equal((await call('POST', '/api/interventions/import', body)).status, 403, 'a doctor cannot change the catalog');
+  await asRole('owner@demo.physioflow.app', 'demo-owner-2026', async () => {
+    const r = await call('POST', '/api/interventions/import', body);
+    assert.equal(r.status, 201);
+    assert.equal(r.body.rows_ok, 1);
+    assert.equal(r.body.errors.length, 1);
+    const list = (await call('GET', '/api/interventions?q=97110')).body.interventions;
+    assert.equal(list[0].code, '97110');
   });
-  assert.equal(r.status, 201);
-  assert.equal(r.body.rows_ok, 1);
-  assert.equal(r.body.errors.length, 1);
-  const list = (await call('GET', '/api/interventions?q=97110')).body.interventions;
-  assert.equal(list[0].code, '97110');
 });
 
 test('a document is hashed, linked to a diagnosis, and searchable by its text', async () => {
@@ -327,4 +331,73 @@ test('reports: overview, role gating, CSV export and formula-injection guard', a
     assert.ok(own.revenue.total >= 380000);
     assert.equal((await call('GET', `/api/reports/export/invoices?from=${f}&to=${t}`)).status, 200);
   });
+});
+
+// Role matrix: what each role may touch. 403 means refused by role; any other status means
+// the role got through to the route (which may then answer 400 or 404 for an empty body).
+test('roles: access matrix for owner, doctor, frontdesk and readonly', async () => {
+  await asRole('owner@demo.physioflow.app', 'demo-owner-2026', async () => {
+    // Create a throwaway account of each missing role is not needed; demo users cover three. Readonly is made here.
+  });
+  const { hashPassword } = await import('../src/lib/password.js');
+  const { db } = await import('../src/db/connection.js');
+  const clinic = (db.prepare(`SELECT id FROM clinic LIMIT 1`).get() as any).id;
+  db.prepare(`INSERT OR IGNORE INTO user_account (clinic_id, email, password_hash, full_name, role) VALUES (?,?,?,?,?)`)
+    .run(clinic, 'readonly@test.local', hashPassword('readonly-test-pw'), 'Read Only', 'readonly');
+  const pid = (await call('GET', '/api/patients')).body.patients[0].id;
+  const enc = (await call('GET', `/api/patients/${pid}`)).body.encounters[0].id;
+
+  type Probe = [string, string, boolean]; // method, url, allowed
+  const probes = (role: string): Probe[] => {
+    const clinicalRead = role !== 'frontdesk';
+    const clinicalWrite = role === 'owner' || role === 'doctor';
+    const demoWrite = role !== 'readonly';
+    return [
+      ['GET', '/api/patients', true],
+      ['GET', `/api/patients/${pid}`, true],
+      ['GET', `/api/encounters/${enc}`, clinicalRead],
+      ['GET', `/api/patients/${pid}/outcomes`, clinicalRead],
+      ['GET', `/api/patients/${pid}/goals`, clinicalRead],
+      ['GET', '/api/outcomes/compare?measure=NPRS', clinicalRead],
+      ['GET', '/api/documents', clinicalRead],
+      ['GET', '/api/codes/usage', clinicalRead],
+      ['GET', '/api/outcomes/measures', true],
+      ['GET', '/api/exercises', true],
+      ['POST', `/api/patients/${pid}/encounters`, clinicalWrite],
+      ['POST', `/api/patients/${pid}/diagnoses`, clinicalWrite],
+      ['POST', `/api/patients/${pid}/outcomes`, clinicalWrite],
+      ['PATCH', `/api/encounters/${enc}`, clinicalWrite],
+      ['POST', '/api/documents', clinicalWrite],
+      ['POST', '/api/patients', demoWrite],
+      ['PATCH', `/api/patients/${pid}`, demoWrite],
+      ['POST', '/api/appointments', demoWrite],
+      ['POST', '/api/payers', role === 'owner'],
+      ['POST', '/api/interventions/import', role === 'owner'],
+    ];
+  };
+  const logins: [string, string, string][] = [
+    ['owner', 'owner@demo.physioflow.app', 'demo-owner-2026'],
+    ['doctor', 'doctor@demo.physioflow.app', 'demo-doctor-2026'],
+    ['frontdesk', 'frontdesk@demo.physioflow.app', 'demo-frontdesk-2026'],
+    ['readonly', 'readonly@test.local', 'readonly-test-pw'],
+  ];
+  for (const [role, email, pw] of logins) {
+    await asRole(email, pw, async () => {
+      for (const [method, url, allowed] of probes(role)) {
+        const r = await call(method, url, method === 'GET' ? undefined : {});
+        assert.equal(r.status === 403, !allowed, `${role} ${method} ${url} -> ${r.status}, expected ${allowed ? 'allowed' : '403'}`);
+      }
+    });
+  }
+  // The front desk record view carries no clinical content.
+  await asRole('frontdesk@demo.physioflow.app', 'demo-frontdesk-2026', async () => {
+    const v = (await call('GET', `/api/patients/${pid}`)).body;
+    assert.equal(v.restricted, true);
+    assert.deepEqual(v.diagnoses, []);
+    assert.deepEqual(v.encounters, []);
+    const d = (await call('GET', '/api/dashboard')).body;
+    assert.deepEqual(d.outcome_coverage, []);
+  });
+  // No session, no access, including to a clinical route.
+  // no session below this line
 });

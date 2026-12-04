@@ -52,6 +52,8 @@ patientsRouter.get('/:id', (req, res) => {
   const patient = db.prepare(`SELECT * FROM patient WHERE id = ? AND clinic_id = ?`).get(id, req.user!.clinic_id) as any;
   if (!patient) return notFound(res, 'Patient not found');
   audit(req, 'read', 'patient', id);
+  // Front desk sees demographics only; the clinical record stays with clinicians.
+  if (req.user!.role === 'frontdesk') return res.json({ patient, episodes: [], diagnoses: [], encounters: [], restricted: true });
   const episodes = db.prepare(`SELECT * FROM episode_of_care WHERE patient_id = ? ORDER BY start_date DESC`).all(id);
   const diagnoses = db.prepare(`
     SELECT c.id, c.laterality, c.onset_date, c.status, c.is_primary, c.episode_id,
