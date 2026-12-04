@@ -11,6 +11,7 @@ import { dashboardRouter } from './modules/dashboard/routes.js';
 import { codingRouter } from './modules/coding/routes.js';
 import { documentsRouter } from './modules/documents/routes.js';
 import { schedulingRouter } from './modules/scheduling/routes.js';
+import { moneyRouter } from './modules/money/routes.js';
 import { importRouter } from './modules/imports/patients.js';
 
 export const app = express();
@@ -27,6 +28,7 @@ app.use('/api', requireAuth, outcomesRouter);   // /outcomes/* + /patients/:id/o
 app.use('/api', requireAuth, codingRouter);     // /payers, /interventions, /coding/*
 app.use('/api/documents', requireAuth, documentsRouter);
 app.use('/api', requireAuth, schedulingRouter); // /practitioners, /appointments/*
+app.use('/api', requireAuth, moneyRouter);      // /packages, /invoices, /money/*, /patients/:id/money
 app.use('/api/import', requireAuth, importRouter);
 
 // In production the server also serves the built client.

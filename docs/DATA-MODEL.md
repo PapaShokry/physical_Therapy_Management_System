@@ -118,3 +118,7 @@ document 1─n document_text (indexed)
 ## appointment (migration 005)
 
 One row per booked slot: clinic, patient, practitioner, `starts_at`, `ends_at`, `visit_type`, `status`, optional room and notes, and `encounter_id` once the patient checks in. Back-to-back appointments are not conflicts; only `scheduled` and `arrived` rows block time.
+
+## Money (migration 006)
+
+package_def, patient_package, package_use, ledger_entry, invoice, invoice_line, payment, commission_rule. The prepaid balance is the sum of ledger_entry. A package's revenue is recognized per session in package_use, so a refund or an unused package does not inflate commission.

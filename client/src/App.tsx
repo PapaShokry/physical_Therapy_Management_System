@@ -10,6 +10,7 @@ import CodesPage from './features/codes/CodesPage';
 import ExercisesPage from './features/exercises/ExercisesPage';
 import OutcomesPage from './features/outcomes/OutcomesPage';
 import SchedulePage from './features/schedule/SchedulePage';
+import MoneyPage from './features/money/MoneyPage';
 import CodingPage from './features/coding/CodingPage';
 
 function Protected() {
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/patients/:id" element={<PatientPage />} />
           <Route path="/visits/:id" element={<VisitPage />} />
           <Route path="/schedule" element={<SchedulePage />} />
+          <Route path="/money" element={<MoneyPage />} />
           <Route path="/codes" element={<CodesPage />} />
           <Route path="/coding" element={<CodingPage />} />
           <Route path="/exercises" element={<ExercisesPage />} />

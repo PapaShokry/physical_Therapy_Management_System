@@ -244,3 +244,59 @@ test('scheduling: book, detect conflict, check in opens a draft visit', async ()
   const again = await call('POST', '/api/appointments', { patient_id: b.id, starts_at: `${day}T10:45`, ends_at: `${day}T11:30` });
   assert.equal(again.status, 201);
 });
+
+async function asRole(email: string, password: string, fn: () => Promise<void>) {
+  const saved = cookie;
+  const r = await call('POST', '/api/auth/login', { email, password });
+  cookie = (r.res.headers.get('set-cookie') ?? '').split(';')[0];
+  try { await fn(); } finally { cookie = saved; }
+}
+
+test('money: roles, deposits, prepaid payment, packages and commission', async () => {
+  const pid = (await call('GET', '/api/patients')).body.patients[0].id;
+  const docId = (await call('GET', '/api/practitioners')).body.practitioners.find((p: any) => p.full_name.startsWith('Dr.')).id;
+  // a doctor cannot take money
+  assert.equal((await call('POST', `/api/patients/${pid}/deposits`, { amount: 1000, method: 'cash' })).status, 403);
+  let invId = 0;
+  await asRole('frontdesk@demo.physioflow.app', 'demo-frontdesk-2026', async () => {
+    assert.equal((await call('POST', `/api/patients/${pid}/deposits`, { amount: 10.5, method: 'cash' })).status, 400, 'no fractions');
+    const dep = await call('POST', `/api/patients/${pid}/deposits`, { amount: 100000, method: 'cash' });
+    assert.equal(dep.body.balance, 100000);
+    const inv = await call('POST', '/api/invoices', { patient_id: pid, practitioner_id: docId, lines: [{ description: 'Session', quantity: 2, unit_price: 40000 }] });
+    invId = inv.body.id;
+    assert.equal(inv.body.total, 80000);
+    assert.equal((await call('POST', `/api/invoices/${invId}/payments`, { amount: 90000, method: 'cash' })).status, 409, 'overpay refused');
+    const part = await call('POST', `/api/invoices/${invId}/payments`, { amount: 30000, method: 'prepaid' });
+    assert.equal(part.body.outstanding, 50000);
+    assert.equal((await call('POST', `/api/invoices/${invId}/void`)).status, 409, 'cannot void an invoice with payments');
+    const rest = await call('POST', `/api/invoices/${invId}/payments`, { amount: 50000, method: 'cash' });
+    assert.equal(rest.body.status, 'paid');
+    assert.equal((await call('POST', `/api/invoices/${invId}/payments`, { amount: 1, method: 'cash' })).status, 409, 'paid invoice is closed');
+    const m = await call('GET', `/api/patients/${pid}/money`);
+    assert.equal(m.body.balance, 70000, 'only the prepaid part was spent from the balance');
+    assert.equal((await call('POST', '/api/invoices', { patient_id: pid, lines: [{ description: 'x', quantity: 1, unit_price: 200000 }] })).status, 201);
+    // prepaid cannot overdraw
+    const big = (await call('GET', '/api/invoices?status=issued')).body.invoices[0];
+    assert.equal((await call('POST', `/api/invoices/${big.id}/payments`, { amount: 200000, method: 'prepaid' })).status, 402);
+    // package: sale, use until empty
+    const pkg = (await call('GET', '/api/packages')).body.packages.find((p: any) => p.sessions === 6);
+    const sale = await call('POST', `/api/patients/${pid}/packages`, { package_def_id: pkg.id, method: 'card' });
+    assert.equal(sale.status, 201);
+    for (let i = 0; i < 6; i++) assert.equal((await call('POST', `/api/patient-packages/${sale.body.id}/use`, { practitioner_id: docId })).status, 200);
+    assert.equal((await call('POST', `/api/patient-packages/${sale.body.id}/use`, {})).status, 409, 'package is empty');
+  });
+  await asRole('owner@demo.physioflow.app', 'demo-owner-2026', async () => {
+    assert.equal((await call('PUT', `/api/practitioners/${docId}/commission`, { percent: 40 })).status, 200);
+    const today = new Date().toISOString().slice(0, 10);
+    const c = (await call('GET', `/api/money/commissions?from=${today}&to=${today}`)).body.practitioners.find((p: any) => p.practitioner_id === docId);
+    assert.equal(c.invoice_revenue, 80000);
+    assert.equal(c.package_revenue, 300000, 'six sessions at their share of the package price');
+    assert.equal(c.commission, Math.round(380000 * 0.4));
+    const sum = (await call('GET', `/api/money/summary?from=${today}&to=${today}`)).body;
+    assert.equal(sum.deposits, 100000);
+    assert.equal(sum.prepaid_liability, 70000);
+  });
+  await asRole('frontdesk@demo.physioflow.app', 'demo-frontdesk-2026', async () => {
+    assert.equal((await call('PUT', `/api/practitioners/${docId}/commission`, { percent: 90 })).status, 403, 'only the owner sets commission');
+  });
+});

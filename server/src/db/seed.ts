@@ -148,6 +148,7 @@ export function runSeed() {
   const doctorRow = db.prepare(`SELECT id FROM user_account WHERE role = 'doctor' LIMIT 1`).get() as any;
   seedClinical(clinicId, doctorRow?.id ?? 1);
   seedAppointments(clinicId, doctorRow?.id ?? 1);
+  seedPackages(clinicId);
   console.log('Seed complete.');
 
 }
@@ -170,4 +171,12 @@ function seedAppointments(clinicId: number, doctorId: number) {
     const off = (h: number) => `+${day} days`.length ? `+${Math.round(day * 24 * 60 + h * 60)} minutes` : '';
     ins.run(clinicId, p.id, doctorId, off(startH), off(startH + 0.75), i === 0 ? 'reassessment' : 'followup', `Room ${1 + (i % 2)}`);
   });
+}
+
+// Example package catalog. Prices are placeholders in piasters (EGP); the owner edits them.
+function seedPackages(clinicId: number) {
+  if ((db.prepare(`SELECT COUNT(*) AS n FROM package_def`).get() as any).n > 0) return;
+  const ins = db.prepare(`INSERT INTO package_def (clinic_id, name, sessions, price, valid_days) VALUES (?,?,?,?,?)`);
+  ins.run(clinicId, '6-session pack', 6, 300000, 90);
+  ins.run(clinicId, '12-session pack', 12, 540000, 180);
 }

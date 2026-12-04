@@ -6,6 +6,7 @@ const items = [
   { to: '/', key: 'nav.dashboard', end: true },
   { to: '/schedule', key: 'nav.schedule' },
   { to: '/patients', key: 'nav.patients' },
+  { to: '/money', key: 'nav.money' },
   { to: '/codes', key: 'nav.codes' },
   { to: '/coding', key: 'nav.coding' },
   { to: '/exercises', key: 'nav.exercises' },

@@ -136,3 +136,24 @@ All routes need a session. Times are clinic-local `YYYY-MM-DDTHH:MM`.
 | PATCH /api/appointments/:id | Reschedule or set status (scheduled, arrived, completed, no_show, cancelled). Cancelled and no-show free the slot |
 | POST /api/appointments/:id/check-in | Opens a draft visit note linked to the appointment; idempotent |
 | GET /api/appointments/unbooked | Active-episode patients with no future appointment |
+
+## Money
+
+Amounts are integers in minor units (piasters). Fractions are rejected, not rounded. Roles: owner and frontdesk write; doctors read and can use package sessions; only the owner sets commission and reads the commission report; readonly has no access.
+
+| Method and path | Purpose |
+| --- | --- |
+| GET, POST /api/packages | Package catalog (POST owner only) |
+| GET /api/patients/:id/money | Balance, packages with sessions left, ledger, invoices |
+| POST /api/patients/:id/deposits | Add to the prepaid balance (cash, card or transfer) |
+| POST /api/patients/:id/packages | Sell a package; creates a paid package_sale invoice. `prepaid` is refused with 402 if the balance is short |
+| POST /api/patient-packages/:id/use | Use one session. 409 if empty, expired, or the visit already used one. Optional `encounter_id`, `practitioner_id` |
+| POST /api/invoices | Create from lines (`description`, `quantity`, `unit_price`), optional `encounter_id` |
+| GET /api/invoices, GET /api/invoices/:id | List, detail with payments and outstanding |
+| POST /api/invoices/:id/payments | Pay part or all. Overpay is 409, prepaid overdraw is 402. Fully paid closes the invoice |
+| POST /api/invoices/:id/void | Only when no payments exist |
+| PUT /api/practitioners/:id/commission | Owner sets percent |
+| GET /api/money/commissions?from=&to= | Revenue and commission per practitioner |
+| GET /api/money/summary?from=&to= | Cash received by method, deposits, unpaid invoices, prepaid owed |
+
+Commission rule: service invoices count when fully paid in range; package sales are not counted, package sessions count when used (price paid divided by sessions).

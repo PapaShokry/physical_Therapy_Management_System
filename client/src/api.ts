@@ -17,3 +17,5 @@ export const post = <T = any>(path: string, body: unknown) =>
 export const patch = <T = any>(path: string, body: unknown) =>
   api<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 export const del = <T = any>(path: string) => api<T>(path, { method: 'DELETE' });
+export const put = <T = any>(path: string, body: unknown) =>
+  api<T>(path, { method: 'PUT', body: JSON.stringify(body) });
