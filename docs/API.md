@@ -168,3 +168,17 @@ Commission rule: service invoices count when fully paid in range; package sales 
 | GET /api/reports/export/invoices | owner, frontdesk | CSV of invoices and payments in EGP |
 
 CSV files carry the MRN, not names, and cells that start with = + - or @ are prefixed with an apostrophe so a spreadsheet does not run them as formulas. Every export is written to the audit log.
+
+## Consent
+
+| Method and path | Auth | Purpose |
+| --- | --- | --- |
+| GET /api/consent-templates | session | Active templates (English and Arabic) |
+| POST /api/patients/:id/consents | session, not readonly | Create a request. Returns the link and a QR code (SVG) once. Link expires in 7 days |
+| GET /api/patients/:id/consents | session | Status list: pending, signed, revoked, expired |
+| GET /api/consents/:id | session | The signed record: exact text, signer, time, SHA-256 of the text, signature image |
+| POST /api/consents/:id/revoke | session, not readonly | Cancel a pending link or withdraw a signed consent (the row is kept) |
+| GET /api/public/consent/:token | none, token | What the patient sees: clinic name, first name, title, text. No MRN, no clinical data |
+| POST /api/public/consent/:token/sign | none, token | Sign with typed full name, relation, agree, optional drawn signature. Single use |
+
+These two public routes are the only unauthenticated routes besides login. Only a SHA-256 of the token is stored. Each request keeps its own copy of the wording, so editing a template never alters a signed consent. A small rate limit applies per IP.

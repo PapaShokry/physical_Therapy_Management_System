@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { db, migrate } from './connection.js';
 import { hashPassword } from '../lib/password.js';
 import { EXERCISES, exerciseRow } from '../modules/exercises/data.js';
+import { seedConsent } from './seed-consent.js';
 import { seedClinical } from './seed-clinical.js';
 import { ARABIC } from '../modules/exercises/arabic.js';
 
@@ -149,6 +150,7 @@ export function runSeed() {
   seedClinical(clinicId, doctorRow?.id ?? 1);
   seedAppointments(clinicId, doctorRow?.id ?? 1);
   seedPackages(clinicId);
+  seedConsent(clinicId);
   console.log('Seed complete.');
 
 }

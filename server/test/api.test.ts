@@ -401,3 +401,55 @@ test('roles: access matrix for owner, doctor, frontdesk and readonly', async () 
   // No session, no access, including to a clinical route.
   // no session below this line
 });
+
+test('consent: staff create a QR link, the patient signs once on the public page, record is kept', async () => {
+  const pid = (await call('GET', '/api/patients')).body.patients[0].id;
+  const tpl = (await call('GET', '/api/consent-templates')).body.templates.find((t: any) => t.code === 'treatment');
+  const made = await call('POST', `/api/patients/${pid}/consents`, { template_id: tpl.id, language: 'ar' });
+  assert.equal(made.status, 201);
+  assert.match(made.body.qr_svg, /<svg/);
+  const token = made.body.url.split('/consent/')[1];
+  assert.ok(token.length >= 40, 'token is long and random');
+  // The token is stored hashed, never in the clear.
+  const { db } = await import('../src/db/connection.js');
+  const stored = JSON.stringify(db.prepare(`SELECT * FROM consent_request WHERE id = ?`).get(made.body.id));
+  assert.ok(!stored.includes(token));
+
+  // Public side: no cookie at all.
+  const pub = async (method: string, url: string, body?: unknown) => {
+    const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: (await r.json().catch(() => ({}))) as any };
+  };
+  assert.equal((await pub('GET', '/api/public/consent/not-a-real-token')).status, 404);
+  const view = await pub('GET', `/api/public/consent/${token}`);
+  assert.equal(view.status, 200);
+  assert.equal(view.body.language, 'ar');
+  assert.ok(/[\u0600-\u06FF]/.test(view.body.body), 'Arabic text served');
+  assert.equal(view.body.mrn, undefined, 'no MRN on the public page');
+  assert.equal((await pub('POST', `/api/public/consent/${token}/sign`, { signer_name: 'Ab', agree: true })).status, 400, 'full name required');
+  assert.equal((await pub('POST', `/api/public/consent/${token}/sign`, { signer_name: 'Layla Hassan', agree: false })).status, 400, 'must agree');
+  assert.equal((await pub('POST', `/api/public/consent/${token}/sign`, { signer_name: 'Layla Hassan', agree: true, signature_png: 'javascript:alert(1)' })).status, 400);
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  assert.equal((await pub('POST', `/api/public/consent/${token}/sign`, { signer_name: 'Layla Hassan', agree: true, signature_png: png })).status, 200);
+  assert.equal((await pub('POST', `/api/public/consent/${token}/sign`, { signer_name: 'Layla Hassan', agree: true })).status, 409, 'single use');
+  // Staff see it signed, with the hash of the exact text.
+  const list = (await call('GET', `/api/patients/${pid}/consents`)).body.consents;
+  assert.equal(list[0].status, 'signed');
+  assert.equal(list[0].signer_name, 'Layla Hassan');
+  assert.equal(list[0].body_sha256.length, 64);
+  // Editing the template later does not touch the signed text.
+  db.prepare(`UPDATE consent_template SET body_ar = 'changed' WHERE id = ?`).run(tpl.id);
+  const rec = (await call('GET', `/api/consents/${made.body.id}`)).body.consent;
+  assert.notEqual(rec.body, 'changed');
+  // Expired links stop working.
+  const m2 = await call('POST', `/api/patients/${pid}/consents`, { template_id: tpl.id });
+  db.prepare(`UPDATE consent_request SET expires_at = datetime('now','-1 day') WHERE id = ?`).run(m2.body.id);
+  assert.equal((await pub('POST', `/api/public/consent/${m2.body.url.split('/consent/')[1]}/sign`, { signer_name: 'Layla Hassan', agree: true })).status, 409);
+  // A cancelled link stops working too, and readonly cannot create requests.
+  const m3 = await call('POST', `/api/patients/${pid}/consents`, { template_id: tpl.id });
+  await call('POST', `/api/consents/${m3.body.id}/revoke`, {});
+  assert.equal((await pub('POST', `/api/public/consent/${m3.body.url.split('/consent/')[1]}/sign`, { signer_name: 'Layla Hassan', agree: true })).status, 409);
+  await asRole('readonly@test.local', 'readonly-test-pw', async () => {
+    assert.equal((await call('POST', `/api/patients/${pid}/consents`, { template_id: tpl.id })).status, 403);
+  });
+});

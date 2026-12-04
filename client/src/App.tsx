@@ -12,6 +12,7 @@ import OutcomesPage from './features/outcomes/OutcomesPage';
 import SchedulePage from './features/schedule/SchedulePage';
 import MoneyPage from './features/money/MoneyPage';
 import ReportsPage from './features/reports/ReportsPage';
+import ConsentSignPage from './features/consent/ConsentSignPage';
 import CodingPage from './features/coding/CodingPage';
 
 function Protected() {
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
+        <Route path="/consent/:token" element={<ConsentSignPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<Protected />}>
           <Route path="/" element={<DashboardPage />} />

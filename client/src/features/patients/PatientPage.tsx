@@ -5,6 +5,7 @@ import { api, del, post } from '../../api';
 import CodePicker, { type CodeHit } from '../../ui/CodePicker';
 import { useI18n } from '../../ui/i18n';
 import DocumentsCard from '../documents/DocumentsCard';
+import ConsentCard from '../consent/ConsentCard';
 import GoalsCard from './GoalsCard';
 import FeedbackCard from './FeedbackCard';
 
@@ -23,7 +24,7 @@ export default function PatientPage() {
   const [err, setErr] = useState('');
   const load = useCallback(() => {
     api(`/api/patients/${id}`).then(setD).catch((e) => setErr(e.message));
-    api(`/api/patients/${id}/outcomes`).then((r) => setOuts(r.results));
+    api(`/api/patients/${id}/outcomes`).then((r) => setOuts(r.results)).catch(() => setOuts([]));
     api(`/api/patients/${id}/reassessment-due`).then((r) => setDue(r.due)).catch(() => setDue([]));
   }, [id]);
   useEffect(() => { load(); api('/api/outcomes/measures').then((r) => setMeasures(r.measures)); }, [load]);
@@ -53,6 +54,12 @@ export default function PatientPage() {
         <div className="tagline"><span className="mono">{p.mrn}</span> · {p.arabic_name} · {p.sex} · DOB {p.dob} · {p.phone}</div></div>
         <button className="btn" onClick={newVisit}>New visit</button></div>
       {p.alerts && <div className="alert-banner" style={{ margin: '12px 0' }}>Alert: {p.alerts}</div>}
+      {d.restricted && <>
+        <div className="card" style={{ marginTop: 14 }}><div className="muted small">Your role sees contact details, appointments, money and consent. Clinical records are limited to clinicians.</div>
+          <div style={{ marginTop: 8 }}>{p.phone} {p.email ? `· ${p.email}` : ''}</div></div>
+        <div style={{ marginTop: 14 }}><ConsentCard patientId={Number(id)} /></div>
+      </>}
+      {!d.restricted && <>
       {due.length > 0 && (
         <div className="alert-banner" style={{ marginBottom: 12, background: 'var(--mint)', color: 'var(--teal-dark)' }}>
           Re-assessment due: {due.map((x: any) => `${x.code} (${x.readings ? 'last done' : 'never done'})`).join(', ')}. Ask the patient to complete it at this visit.
@@ -82,6 +89,8 @@ export default function PatientPage() {
       <div style={{ marginTop: 14 }}><GoalsCard patientId={Number(id)} measures={measures} /></div>
       <div style={{ marginTop: 14 }}><DocumentsCard patientId={Number(id)} diagnoses={d.diagnoses} visits={d.encounters} /></div>
       <div style={{ marginTop: 14 }}><FeedbackCard patientId={Number(id)} lastEncounterId={d.encounters[0]?.id} /></div>
+      <div style={{ marginTop: 14 }}><ConsentCard patientId={Number(id)} /></div>
+      </>}
 
       {adding && (<div className="modal-veil" onClick={() => setAdding(false)}><div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>Add diagnosis</h2>

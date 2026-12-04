@@ -83,7 +83,9 @@ The database file is `server/data/physioflow.db` (git-ignored). Delete it and re
 - **Money.** Session packages, prepaid balance ledger, invoices and payments, commission per practitioner, cash summary. Whole piasters only.
 - **Reports.** Visits, diagnoses, attendance and revenue for a date range, with role-gated CSV exports.
 
-Not built yet: e-signed consent with QR, real OCR, ICF import, WhatsApp, multi-branch, Arabic page bodies. Roles are enforced on the server for every route (see Roles below).
+- **Consent.** Staff show a QR code; the patient signs on their own phone. Starter wording is a template: have your clinic and its lawyer review it before real use. Set `PHYSIOFLOW_PUBLIC_URL` so the QR points at your real address.
+
+Not built yet: real OCR, ICF import, WhatsApp, multi-branch, Arabic page bodies. Roles are enforced on the server for every route (see Roles below).
 See `docs/ARCHITECTURE.md` for the module map and `docs/ROADMAP.md` for what comes next.
 
 ## Roles

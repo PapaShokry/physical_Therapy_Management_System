@@ -14,12 +14,14 @@ import { documentsRouter } from './modules/documents/routes.js';
 import { schedulingRouter } from './modules/scheduling/routes.js';
 import { moneyRouter } from './modules/money/routes.js';
 import { reportsRouter } from './modules/reports/routes.js';
+import { consentRouter, publicConsentRouter } from './modules/consent/routes.js';
 import { importRouter } from './modules/imports/patients.js';
 
 export const app = express();
 app.use(express.json({ limit: '28mb' })); // documents arrive as base64 in the JSON body
 
 app.use('/api/auth', authRouter);
+app.use('/api/public', publicConsentRouter); // the only unauthenticated routes: token-gated consent
 // Everything below requires a session.
 app.use('/api', requireAuth, accessPolicy);
 app.use('/api/dashboard', requireAuth, dashboardRouter);
@@ -33,6 +35,7 @@ app.use('/api/documents', requireAuth, documentsRouter);
 app.use('/api', requireAuth, schedulingRouter); // /practitioners, /appointments/*
 app.use('/api', requireAuth, moneyRouter);      // /packages, /invoices, /money/*, /patients/:id/money
 app.use('/api', requireAuth, reportsRouter);    // /reports/overview, /reports/export/:name
+app.use('/api', requireAuth, consentRouter);    // /consent-templates, /patients/:id/consents, /consents/:id
 app.use('/api/import', requireAuth, importRouter);
 
 // In production the server also serves the built client.

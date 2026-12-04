@@ -5,6 +5,7 @@
 - Money: package catalog and sessions, prepaid ledger, invoices and payments, commission rules and report, cash summary. Money routes enforce roles. 23 tests.
 - Reports: overview, role-gated CSV exports with formula-injection guard, audit of exports. 24 tests.
 - Roles: one server policy for every route, front desk gets demographics only, readonly never writes, catalog changes owner-only, dashboard outcome counts scoped to the clinic. Per-role matrix test. 25 tests.
+- Consent: QR link to a public signing page (English and Arabic, RTL), typed name plus drawn signature, single use, 7-day expiry, hashed token, wording snapshot kept with each signed record, starter treatment and data templates. 26 tests.
 
 ## 0.2.0 - 4 December 2026
 
