@@ -79,7 +79,11 @@ The database file is `server/data/physioflow.db` (git-ignored). Delete it and re
 - **Arabic from day one**: English and Arabic dictionaries, a language switch, RTL
   layout, and Arabic patient-education text for every exercise.
 
-Not built yet: scheduling, money, WhatsApp, multi-branch, reports.
+- **Scheduling.** Weekly calendar, conflict detection per practitioner, check-in opens the visit note, list of active patients with nothing booked.
+- **Money.** Session packages, prepaid balance ledger, invoices and payments, commission per practitioner, cash summary. Whole piasters only.
+- **Reports.** Visits, diagnoses, attendance and revenue for a date range, with role-gated CSV exports.
+
+Not built yet: e-signed consent with QR, real OCR, ICF import, WhatsApp, multi-branch, Arabic page bodies. Role checks are enforced on money and reports; patient, visit and outcome routes still only require sign-in.
 See `docs/ARCHITECTURE.md` for the module map and `docs/ROADMAP.md` for what comes next.
 
 ## Before any real patient data goes in

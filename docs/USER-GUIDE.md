@@ -96,7 +96,16 @@ of an impression.
 It also holds the intervention catalog, the payers and their unit rules, and the import
 box for codes your clinic is licensed to use (CPT is never bundled).
 
-## 10. Two things that will bite you
+## 10. Book the next visit
+Open Schedule. Press + on a day, or Book beside a patient in the "nothing booked" list. If the practitioner is already booked, you see the clash and can choose Book anyway. When the patient arrives, press Check in. It opens the visit note.
+
+## 11. Take money
+Open Money and choose the patient. Add a cash deposit to their prepaid balance, sell a package, or create an invoice and take payment. Use a package session from the same screen. Enter amounts in EGP. A paid invoice cannot be edited; an unpaid one with no payments can be voided. Only the owner sees commission.
+
+## 12. Reports
+Open Reports, pick dates, read the overview. Export CSVs for visits, appointments or invoices. Files list MRNs, not names. Treat them as confidential.
+
+## 13. Two things that will bite you
 
 1. **Synthetic patients.** The demo data is invented and labelled `synthetic`. Do not
    enter a real patient into the demo database; start a real clinic database instead.
