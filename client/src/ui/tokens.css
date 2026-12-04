@@ -53,3 +53,18 @@ table.t tr:last-child td { border-bottom: none; }
 .search-results { border: 1px solid var(--border); border-radius: 8px; max-height: 260px; overflow: auto; margin-top: 6px; }
 .search-results button { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--border); padding: 8px 10px; cursor: pointer; font-size: 13px; }
 .search-results button:hover { background: var(--mint); }
+
+/* Direction: everything above uses logical flow, so RTL needs only these nudges. */
+[dir='rtl'] body { font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', system-ui, sans-serif; }
+[dir='rtl'] table.t th, [dir='rtl'] table.t td { text-align: right; }
+[dir='rtl'] .search-results button { text-align: right; }
+[dir='rtl'] .mono { direction: ltr; unicode-bidi: embed; }
+
+/* Printing: only the patient exercise sheet goes on paper. */
+@media print {
+  aside, .no-print { display: none !important; }
+  .modal-veil { position: static; background: none; display: block; }
+  .modal { box-shadow: none; width: 100%; max-width: none; padding: 0; }
+  body { background: #fff; }
+  .print-sheet svg { width: 260px; height: auto; }
+}

@@ -101,3 +101,96 @@ test('every seeded patient is flagged synthetic', async () => {
   const ps = (await call('GET', '/api/patients')).body.patients;
   assert.ok(ps.length >= 12 && ps.every((p: any) => p.is_synthetic === 1));
 });
+
+test('minutes become units by the payer rule, and untimed items earn none', async () => {
+  const visit = await call('POST', '/api/patients/2/encounters', { encounter_date: '2026-12-04 09:00' });
+  const ivs = (await call('GET', '/api/interventions')).body.interventions;
+  const exercise = ivs.find((i: any) => i.name === 'Therapeutic exercise');
+  const hotpack = ivs.find((i: any) => i.name === 'Hot pack');
+  const payers = (await call('GET', '/api/payers')).body.payers;
+  const midpoint = payers.find((p: any) => p.unit_rule === 'midpoint');
+  const a = await call('POST', `/api/encounters/${visit.body.id}/interventions`, { intervention_id: exercise.id, minutes: 23, payer_id: midpoint.id });
+  assert.equal(a.body.units, 2);
+  const b = await call('POST', `/api/encounters/${visit.body.id}/interventions`, { intervention_id: hotpack.id, minutes: 15, payer_id: midpoint.id });
+  assert.equal(b.body.units, 0);
+  const v = await call('GET', `/api/encounters/${visit.body.id}`);
+  assert.equal(v.body.interventions.length, 2);
+  assert.equal(v.body.interventions[0].payer, midpoint.name);
+});
+
+test('a clinic can import codes it owns, and the import is recorded', async () => {
+  const r = await call('POST', '/api/interventions/import', {
+    source: 'cpt', filename: 'owned.csv',
+    rows: [{ code: '97110', name: 'Therapeutic exercise', default_minutes: 20 }, { code: '', name: 'broken row' }],
+  });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.rows_ok, 1);
+  assert.equal(r.body.errors.length, 1);
+  const list = (await call('GET', '/api/interventions?q=97110')).body.interventions;
+  assert.equal(list[0].code, '97110');
+});
+
+test('a document is hashed, linked to a diagnosis, and searchable by its text', async () => {
+  const content = Buffer.from('MRI lumbar spine: mild L4-L5 disc bulge without nerve root compression.').toString('base64');
+  const created = await call('POST', '/api/documents', {
+    patient_id: 1, type: 'imaging', title: 'MRI lumbar spine', doc_date: '2026-11-12',
+    filename: 'mri.txt', mime_type: 'text/plain', content_base64: content,
+    text: 'MRI lumbar spine: mild L4-L5 disc bulge without nerve root compression.',
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.sha256.length, 64);
+  const diagnosis = (await call('GET', '/api/patients/1')).body.diagnoses[0];
+  const link = await call('POST', `/api/documents/${created.body.id}/links`, { target_type: 'condition', target_id: diagnosis.id });
+  assert.equal(link.status, 201);
+  const found = (await call('GET', '/api/documents/search?q=disc%20bulge')).body.results;
+  assert.ok(found.length >= 1 && found[0].title.includes('MRI'));
+  const detail = await call('GET', `/api/documents/${created.body.id}`);
+  assert.equal(detail.body.links[0].target_type, 'condition');
+  const file = await fetch(`${base}/api/documents/${created.body.id}/file`, { headers: { cookie } });
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-security-policy'), "default-src 'none'; sandbox");
+});
+
+test('a document cannot be linked to another patient visit', async () => {
+  const docs = (await call('GET', '/api/documents?patient_id=1')).body.documents;
+  const otherVisit = (await call('GET', '/api/patients/2')).body.encounters[0];
+  const r = await call('POST', `/api/documents/${docs[0].id}/links`, { target_type: 'encounter', target_id: otherVisit.id });
+  assert.equal(r.status, 400);
+});
+
+test('goals carry a baseline and target, and progress reads the latest result', async () => {
+  const measures = (await call('GET', '/api/outcomes/measures')).body.measures;
+  const nprs = measures.find((m: any) => m.code === 'NPRS');
+  const g = await call('POST', '/api/patients/1/goals', { title: 'Pain under 3', measure_id: nprs.id, baseline: 8, target: 3, due_date: '2027-01-15' });
+  assert.equal(g.status, 201);
+  const goals = (await call('GET', '/api/patients/1/goals')).body.goals;
+  const goal = goals.find((x: any) => x.id === g.body.id);
+  assert.equal(goal.baseline, 8);
+  assert.ok(goal.latest != null);
+  await call('PATCH', `/api/goals/${g.body.id}`, { status: 'met' });
+  assert.equal((await call('GET', '/api/patients/1/goals')).body.goals.find((x: any) => x.id === g.body.id).status, 'met');
+});
+
+test('feedback is 1 to 5 and a low score is flagged for follow-up', async () => {
+  const bad = await call('POST', '/api/patients/3/feedback', { score: 9 });
+  assert.equal(bad.status, 400);
+  const low = await call('POST', '/api/patients/3/feedback', { score: 2, comment: 'Long wait' });
+  assert.equal(low.body.needs_follow_up, true);
+  const open = (await call('GET', '/api/patients/-/feedback/open')).body.feedback;
+  assert.ok(open.some((f: any) => f.score === 2));
+});
+
+test('re-assessment cadence says which measures are due', async () => {
+  const r = (await call('GET', '/api/patients/1/reassessment-due')).body;
+  assert.ok(r.visits > 0);
+  assert.ok(Array.isArray(r.due));
+  assert.ok(r.all.some((x: any) => x.code === 'LEFS' && x.every_n_visits === 4));
+});
+
+test('coding quality counts the gaps it reports', async () => {
+  const q = (await call('GET', '/api/coding/quality')).body;
+  assert.equal(typeof q.visits_without_diagnosis, 'number');
+  assert.ok(Array.isArray(q.units_by_payer));
+  const picks = (await call('GET', '/api/coding/picks?region=knee')).body.picks;
+  assert.ok(picks.length > 0 && picks.every((p: any) => p.body_region === 'knee'));
+});

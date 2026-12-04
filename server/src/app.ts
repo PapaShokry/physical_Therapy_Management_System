@@ -8,9 +8,11 @@ import { encountersRouter } from './modules/encounters/routes.js';
 import { exercisesRouter } from './modules/exercises/routes.js';
 import { outcomesRouter } from './modules/outcomes/routes.js';
 import { dashboardRouter } from './modules/dashboard/routes.js';
+import { codingRouter } from './modules/coding/routes.js';
+import { documentsRouter } from './modules/documents/routes.js';
 
 export const app = express();
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '28mb' })); // documents arrive as base64 in the JSON body
 
 app.use('/api/auth', authRouter);
 // Everything below requires a session.
@@ -20,6 +22,8 @@ app.use('/api/codes', requireAuth, codesRouter);
 app.use('/api', requireAuth, encountersRouter); // /patients/:id/encounters + /encounters/:id
 app.use('/api/exercises', requireAuth, exercisesRouter);
 app.use('/api', requireAuth, outcomesRouter);   // /outcomes/* + /patients/:id/outcomes
+app.use('/api', requireAuth, codingRouter);     // /payers, /interventions, /coding/*
+app.use('/api/documents', requireAuth, documentsRouter);
 
 // In production the server also serves the built client.
 const here = path.dirname(fileURLToPath(import.meta.url));

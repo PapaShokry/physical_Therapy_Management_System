@@ -1,16 +1,19 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { useI18n } from '../../ui/i18n';
 
 const items = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/patients', label: 'Patients' },
-  { to: '/codes', label: 'Codes' },
-  { to: '/exercises', label: 'Exercises' },
-  { to: '/outcomes', label: 'Outcomes' },
+  { to: '/', key: 'nav.dashboard', end: true },
+  { to: '/patients', key: 'nav.patients' },
+  { to: '/codes', key: 'nav.codes' },
+  { to: '/coding', key: 'nav.coding' },
+  { to: '/exercises', key: 'nav.exercises' },
+  { to: '/outcomes', key: 'nav.outcomes' },
 ];
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { t, lang, setLang } = useI18n();
   const nav = useNavigate();
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
@@ -26,16 +29,20 @@ export default function Layout() {
                 display: 'block', padding: '9px 12px', borderRadius: 8, marginBottom: 2, fontSize: 13, fontWeight: 600,
                 color: isActive ? '#fff' : 'var(--sidebar-text)', background: isActive ? 'rgba(14,159,138,0.25)' : 'transparent',
               })}>
-              {i.label}
+              {t(i.key)}
             </NavLink>
           ))}
         </nav>
         <div style={{ padding: 14, borderTop: '1px solid rgba(255,255,255,0.08)', fontSize: 12 }}>
           <div style={{ color: '#fff', fontWeight: 600 }}>{user?.full_name}</div>
           <div className="small" style={{ textTransform: 'capitalize', marginBottom: 8 }}>{user?.role}</div>
+          <div className="row" style={{ marginBottom: 8 }}>
+            <button className={`btn ${lang === 'en' ? '' : 'ghost'}`} style={{ fontSize: 11, padding: '4px 8px' }} onClick={() => setLang('en')}>EN</button>
+            <button className={`btn ${lang === 'ar' ? '' : 'ghost'}`} style={{ fontSize: 11, padding: '4px 8px' }} onClick={() => setLang('ar')}>ع</button>
+          </div>
           <button className="btn ghost" style={{ fontSize: 11, padding: '5px 10px', color: 'var(--sidebar-text)', borderColor: 'var(--sidebar-text)' }}
             onClick={async () => { await logout(); nav('/login'); }}>
-            Sign out
+            {t('nav.signOut')}
           </button>
         </div>
       </aside>

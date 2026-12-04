@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { db, migrate } from './connection.js';
 import { hashPassword } from '../lib/password.js';
 import { EXERCISES, exerciseRow } from '../modules/exercises/data.js';
+import { seedClinical } from './seed-clinical.js';
+import { ARABIC } from '../modules/exercises/arabic.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -52,10 +54,18 @@ export function runSeed() {
   // --- Exercise library ---
   if ((db.prepare(`SELECT COUNT(*) AS n FROM exercise`).get() as any).n === 0) {
     const insert = db.prepare(`
-      INSERT INTO exercise (name, category, body_region, difficulty, equipment, description, instructions, precautions, default_dose, svg)
-      VALUES (@name, @category, @body_region, @difficulty, @equipment, @description, @instructions, @precautions, @default_dose, @svg)
+      INSERT INTO exercise (name, category, body_region, difficulty, equipment, description, instructions, precautions, default_dose, svg,
+                            name_ar, instructions_ar, dose_ar, precautions_ar)
+      VALUES (@name, @category, @body_region, @difficulty, @equipment, @description, @instructions, @precautions, @default_dose, @svg,
+              @name_ar, @instructions_ar, @dose_ar, @precautions_ar)
     `);
-    db.transaction(() => { for (const e of EXERCISES) insert.run(exerciseRow(e)); })();
+    db.transaction(() => {
+    for (const e of EXERCISES) {
+      const ar = ARABIC[e.name];
+      insert.run({ ...exerciseRow(e), name_ar: ar?.name ?? null, instructions_ar: ar?.instructions ?? null,
+        dose_ar: ar?.dose ?? null, precautions_ar: ar?.precautions ?? null });
+    }
+  })();
     console.log(`Exercises: ${EXERCISES.length} loaded`);
   }
 
@@ -135,6 +145,8 @@ export function runSeed() {
     console.log(`Synthetic patients: ${PEOPLE.length} loaded (all flagged is_synthetic)`);
   }
 
+  const doctorRow = db.prepare(`SELECT id FROM user_account WHERE role = 'doctor' LIMIT 1`).get() as any;
+  seedClinical(clinicId, doctorRow?.id ?? 1);
   console.log('Seed complete.');
 
 }

@@ -153,3 +153,41 @@ patientsRouter.patch('/:id/diagnoses/:conditionId', (req, res) => {
   audit(req, 'update', 'condition', cid);
   res.json({ ok: true });
 });
+
+// --- Per-visit patient feedback (1 to 5); a low score is flagged for follow-up ---
+patientsRouter.get('/:id/feedback', (req, res) => {
+  const id = asInt(req.params.id);
+  if (!id) return badRequest(res, 'Bad id');
+  const rows = db.prepare(`
+    SELECT f.*, e.encounter_date FROM feedback f
+    LEFT JOIN encounter e ON e.id = f.encounter_id
+    WHERE f.patient_id = ? ORDER BY f.created_at DESC
+  `).all(id);
+  res.json({ feedback: rows });
+});
+
+patientsRouter.post('/:id/feedback', (req, res) => {
+  const id = asInt(req.params.id);
+  const b = req.body ?? {};
+  if (!id) return badRequest(res, 'Bad id');
+  const score = Number(b.score);
+  if (!Number.isInteger(score) || score < 1 || score > 5) return badRequest(res, 'score must be a whole number from 1 to 5');
+  const patient = db.prepare(`SELECT id FROM patient WHERE id = ? AND clinic_id = ?`).get(id, req.user!.clinic_id);
+  if (!patient) return notFound(res, 'Patient not found');
+  const info = db.prepare(`INSERT INTO feedback (patient_id, encounter_id, score, comment, needs_follow_up, created_by)
+                           VALUES (?,?,?,?,?,?)`)
+    .run(id, b.encounter_id ?? null, score, b.comment ?? null, score <= 3 ? 1 : 0, req.user!.id);
+  audit(req, 'create', 'feedback', info.lastInsertRowid, `patient ${id}`);
+  res.status(201).json({ id: info.lastInsertRowid, needs_follow_up: score <= 3 });
+});
+
+// Clinic-wide: feedback that needs a person to act on it.
+patientsRouter.get('/-/feedback/open', (req, res) => {
+  const rows = db.prepare(`
+    SELECT f.id, f.score, f.comment, f.created_at, p.id AS patient_id, p.given_name, p.family_name
+    FROM feedback f JOIN patient p ON p.id = f.patient_id
+    WHERE p.clinic_id = ? AND f.needs_follow_up = 1
+    ORDER BY f.created_at DESC LIMIT 100
+  `).all(req.user!.clinic_id);
+  res.json({ feedback: rows });
+});

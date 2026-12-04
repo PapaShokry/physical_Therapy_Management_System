@@ -48,7 +48,13 @@ encountersRouter.get('/encounters/:id', (req, res) => {
     FROM outcome_result r JOIN outcome_measure_definition m ON m.id = r.measure_id
     WHERE r.encounter_id = ? ORDER BY m.code
   `).all(id);
-  res.json({ encounter, diagnoses, outcomes });
+  const interventions = db.prepare(`
+    SELECT ip.id, ip.minutes, ip.units, i.name, i.code, i.category,
+           (SELECT name FROM payer WHERE id = ip.payer_id) AS payer
+    FROM intervention_performed ip JOIN intervention i ON i.id = ip.intervention_id
+    WHERE ip.encounter_id = ? ORDER BY ip.id
+  `).all(id);
+  res.json({ encounter, diagnoses, outcomes, interventions });
 });
 
 encountersRouter.patch('/encounters/:id', (req, res) => {

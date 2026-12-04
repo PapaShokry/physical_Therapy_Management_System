@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = process.env.PHYSIOFLOW_DATA_DIR ?? path.join(here, '..', '..', 'data');
+export const dataDir = process.env.PHYSIOFLOW_DATA_DIR ?? path.join(here, '..', '..', 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
 export const dbPath = path.join(dataDir, 'physioflow.db');

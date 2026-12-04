@@ -102,3 +102,81 @@ outcomesRouter.get('/outcomes/compare', (req, res) => {
     : null;
   res.json({ measure, patients: out, summary: { patients: out.length, avg_improvement: avg, mcid_share: mcidShare } });
 });
+
+// --- Goals: a measure, a baseline and a target, so progress is computable ------
+outcomesRouter.get('/patients/:id/goals', (req, res) => {
+  const id = asInt(req.params.id);
+  if (!id) return badRequest(res, 'Bad id');
+  const rows = db.prepare(`
+    SELECT g.*, m.code AS measure_code, m.name AS measure_name, m.unit, m.direction,
+           (SELECT r.value FROM outcome_result r
+             WHERE r.patient_id = g.patient_id AND r.measure_id = g.measure_id
+             ORDER BY r.recorded_at DESC LIMIT 1) AS latest
+    FROM goal g LEFT JOIN outcome_measure_definition m ON m.id = g.measure_id
+    WHERE g.patient_id = ? ORDER BY (g.status = 'open') DESC, g.created_at DESC
+  `).all(id);
+  res.json({ goals: rows });
+});
+
+outcomesRouter.post('/patients/:id/goals', (req, res) => {
+  const id = asInt(req.params.id);
+  const b = req.body ?? {};
+  if (!id) return badRequest(res, 'Bad id');
+  if (!b.title) return badRequest(res, 'title is required');
+  const patient = db.prepare(`SELECT id FROM patient WHERE id = ? AND clinic_id = ?`).get(id, req.user!.clinic_id);
+  if (!patient) return notFound(res, 'Patient not found');
+  if (b.measure_id && !asInt(b.measure_id)) return badRequest(res, 'Bad measure_id');
+  const info = db.prepare(`
+    INSERT INTO goal (patient_id, episode_id, measure_id, title, baseline, target, due_date, note)
+    VALUES (?,?,?,?,?,?,?,?)
+  `).run(id, b.episode_id ?? null, b.measure_id ?? null, String(b.title).trim(),
+    b.baseline ?? null, b.target ?? null, b.due_date ?? null, b.note ?? null);
+  audit(req, 'create', 'goal', info.lastInsertRowid, `patient ${id}`);
+  res.status(201).json({ id: info.lastInsertRowid });
+});
+
+outcomesRouter.patch('/goals/:id', (req, res) => {
+  const id = asInt(req.params.id);
+  if (!id) return badRequest(res, 'Bad id');
+  const b = req.body ?? {};
+  const sets: string[] = []; const vals: unknown[] = [];
+  for (const f of ['title','baseline','target','due_date','note','episode_id','measure_id'] as const) {
+    if (f in b) { sets.push(`${f} = ?`); vals.push(b[f]); }
+  }
+  if ('status' in b) {
+    if (!['open','met','not_met','cancelled'].includes(b.status)) return badRequest(res, 'Bad status');
+    sets.push('status = ?'); vals.push(b.status);
+  }
+  if (!sets.length) return badRequest(res, 'Nothing to update');
+  const info = db.prepare(`
+    UPDATE goal SET ${sets.join(', ')} WHERE id = ?
+      AND patient_id IN (SELECT id FROM patient WHERE clinic_id = ?)
+  `).run(...vals, id, req.user!.clinic_id);
+  if (!info.changes) return notFound(res);
+  audit(req, 'update', 'goal', id);
+  res.json({ ok: true });
+});
+
+// --- Re-assessment cadence: which measures are due at this visit --------------
+// A measure counts as part of this patient's plan once it has a reading. From then on
+// the cadence applies. A measure with no reading yet is only suggested at the first
+// visit, when the baseline is set.
+outcomesRouter.get('/patients/:id/reassessment-due', (req, res) => {
+  const id = asInt(req.params.id);
+  if (!id) return badRequest(res, 'Bad id');
+  const visits = (db.prepare(`SELECT COUNT(*) AS n FROM encounter WHERE patient_id = ? AND status = 'signed'`)
+    .get(id) as any).n as number;
+  const rows = db.prepare(`
+    SELECT m.code, m.name, r.every_n_visits, r.at_discharge,
+           (SELECT COUNT(*) FROM outcome_result o WHERE o.patient_id = ? AND o.measure_id = m.id) AS readings,
+           (SELECT MAX(o.recorded_at) FROM outcome_result o WHERE o.patient_id = ? AND o.measure_id = m.id) AS last_at
+    FROM reassessment_rule r JOIN outcome_measure_definition m ON m.id = r.measure_id
+  `).all(id, id) as any[];
+  const due = rows.filter((r) => {
+    if (r.readings === 0) return false;
+    if (!r.every_n_visits) return false;
+    return visits >= (r.readings + 1) * r.every_n_visits;
+  });
+  const baseline_missing = visits <= 1 ? rows.filter((r) => r.readings === 0).map((r) => r.code) : [];
+  res.json({ visits, due, baseline_missing, all: rows });
+});

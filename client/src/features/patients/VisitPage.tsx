@@ -7,7 +7,10 @@ export default function VisitPage() {
   const [d, setD] = useState<any>(null);
   const [pd, setPd] = useState<any>(null);
   const [measures, setMeasures] = useState<any[]>([]);
+  const [interventions, setInterventions] = useState<any[]>([]);
+  const [payers, setPayers] = useState<any[]>([]);
   const [m, setM] = useState({ measure_id: '', value: '' });
+  const [iv, setIv] = useState({ intervention_id: '', minutes: '', payer_id: '' });
   const [notes, setNotes] = useState<any>({});
   const [msg, setMsg] = useState('');
   const load = useCallback(async () => {
@@ -15,11 +18,19 @@ export default function VisitPage() {
     setD(v); setNotes({ note_subjective: v.encounter.note_subjective ?? '', note_objective: v.encounter.note_objective ?? '', note_assessment: v.encounter.note_assessment ?? '', note_plan: v.encounter.note_plan ?? '' });
     setPd(await api(`/api/patients/${v.encounter.patient_id}`));
   }, [id]);
-  useEffect(() => { load(); api('/api/outcomes/measures').then((r) => setMeasures(r.measures)); }, [load]);
+  useEffect(() => {
+    load();
+    api('/api/outcomes/measures').then((r) => setMeasures(r.measures));
+    api('/api/interventions').then((r) => setInterventions(r.interventions));
+    api('/api/payers').then((r) => setPayers(r.payers));
+  }, [load]);
   if (!d || !pd) return <div>Loading...</div>;
   const e = d.encounter; const locked = e.status === 'signed';
   const run = async (fn: () => Promise<any>) => { try { await fn(); setMsg(''); await load(); } catch (x: any) { setMsg(x.message); } };
   const linked = new Set(d.diagnoses.map((x: any) => x.condition_id));
+  const performed = d.interventions ?? [];
+  const totalUnits = performed.reduce((s: number, p: any) => s + (p.units ?? 0), 0);
+  const totalMinutes = performed.reduce((s: number, p: any) => s + (p.minutes ?? 0), 0);
   return (
     <div>
       <Link to={`/patients/${e.patient_id}`}>← {pd.patient.given_name} {pd.patient.family_name}</Link>
@@ -40,6 +51,27 @@ export default function VisitPage() {
           <select className="input" value={m.measure_id} onChange={(ev) => setM({ ...m, measure_id: ev.target.value })}><option value="">Measure...</option>{measures.map((x) => <option key={x.id} value={x.id}>{x.code} - {x.name}</option>)}</select>
           <input className="input" style={{ width: 100 }} placeholder="Value" value={m.value} onChange={(ev) => setM({ ...m, value: ev.target.value })} />
           <button className="btn" onClick={() => run(async () => { await post(`/api/patients/${e.patient_id}/outcomes`, { measure_id: Number(m.measure_id), value: m.value, encounter_id: Number(id), episode_id: e.episode_id, recorded_at: e.encounter_date }); setM({ measure_id: '', value: '' }); })}>Record</button></div></div>
+      <div className="card" style={{ marginTop: 12 }}>
+        <div className="spread"><h2>Interventions and units</h2><div className="small muted">{totalMinutes} min · {totalUnits} units</div></div>
+        <table className="t"><thead><tr><th>Intervention</th><th>Minutes</th><th>Units</th><th>Payer</th><th></th></tr></thead><tbody>
+          {performed.map((p: any) => (<tr key={p.id}><td>{p.name}{p.code ? <span className="mono small"> · {p.code}</span> : null}</td><td>{p.minutes ?? '-'}</td><td><b>{p.units}</b></td><td className="small">{p.payer ?? 'No payer set'}</td>
+            <td>{!locked && <button className="btn danger" style={{ padding: '3px 9px' }} onClick={() => run(() => del(`/api/interventions/performed/${p.id}`))}>Remove</button>}</td></tr>))}
+          {!performed.length && <tr><td colSpan={5} className="muted">Nothing logged yet.</td></tr>}
+        </tbody></table>
+        {!locked && <div className="row" style={{ marginTop: 10 }}>
+          <select className="input" value={iv.intervention_id} onChange={(ev) => {
+            const chosen = interventions.find((x) => String(x.id) === ev.target.value);
+            setIv({ ...iv, intervention_id: ev.target.value, minutes: chosen?.default_minutes ? String(chosen.default_minutes) : iv.minutes });
+          }}><option value="">Intervention...</option>{interventions.map((x) => <option key={x.id} value={x.id}>{x.name}{x.default_minutes ? ` (${x.default_minutes} min)` : ''}</option>)}</select>
+          <input className="input" style={{ width: 90 }} placeholder="min" value={iv.minutes} onChange={(ev) => setIv({ ...iv, minutes: ev.target.value })} />
+          <select className="input" style={{ width: 200 }} value={iv.payer_id} onChange={(ev) => setIv({ ...iv, payer_id: ev.target.value })}>
+            <option value="">Payer: none</option>{payers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <button className="btn" onClick={() => run(async () => {
+            await post(`/api/encounters/${id}/interventions`, { intervention_id: Number(iv.intervention_id), minutes: iv.minutes === '' ? null : Number(iv.minutes), payer_id: iv.payer_id ? Number(iv.payer_id) : null });
+            setIv({ intervention_id: '', minutes: '', payer_id: iv.payer_id });
+          })}>Log</button>
+        </div>}
+      </div>
     </div>
   );
 }

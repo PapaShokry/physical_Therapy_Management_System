@@ -9,6 +9,7 @@ import VisitPage from './features/patients/VisitPage';
 import CodesPage from './features/codes/CodesPage';
 import ExercisesPage from './features/exercises/ExercisesPage';
 import OutcomesPage from './features/outcomes/OutcomesPage';
+import CodingPage from './features/coding/CodingPage';
 
 function Protected() {
   const { user, loading } = useAuth();
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/patients/:id" element={<PatientPage />} />
           <Route path="/visits/:id" element={<VisitPage />} />
           <Route path="/codes" element={<CodesPage />} />
+          <Route path="/coding" element={<CodingPage />} />
           <Route path="/exercises" element={<ExercisesPage />} />
           <Route path="/outcomes" element={<OutcomesPage />} />
         </Route>

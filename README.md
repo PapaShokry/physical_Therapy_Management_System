@@ -39,7 +39,7 @@ Demo logins created by the seed (change them on any real install):
 | Front desk | frontdesk@demo.physioflow.app | demo-frontdesk-2026 |
 
 ```bash
-npm test    # 9 integration tests over the real HTTP API, on a throwaway database
+npm test    # 20 tests: the HTTP API on a throwaway database, plus the unit rules
 ```
 
 The database file is `server/data/physioflow.db` (git-ignored). Delete it and re-run
@@ -63,8 +63,33 @@ The database file is `server/data/physioflow.db` (git-ignored). Delete it and re
   a per-patient chart; and a clinic-wide comparison of first against latest reading
   with the change sign-adjusted so positive always means better.
 
-Not built yet: scheduling, billing, documents, WhatsApp, multi-branch, reports.
+- **Coding beyond ICD**: payers with a unit rule (8-minute, midpoint, flat), an
+  intervention catalog in neutral names with English and Arabic, minutes converted to
+  units at the point of logging, a code import for codes the clinic owns, a coding
+  quality screen, and starter physiotherapy condition lists per body region.
+- **Documents**: upload with SHA-256 and untouched original, links to an episode, a visit,
+  a diagnosis or a goal, per-page extracted text, clinic-wide full-text search, review
+  status, soft delete, and sandboxed serving of the file.
+- **Goals and cadence**: goals with baseline and target and a progress bar, plus a
+  per-measure re-assessment cadence that raises a "due" prompt.
+- **Visit feedback**: 1-5 per visit, with low scores flagged for follow-up.
+- **Arabic from day one**: English and Arabic dictionaries, a language switch, RTL
+  layout, and Arabic patient-education text for every exercise.
+
+Not built yet: scheduling, money, WhatsApp, multi-branch, reports.
 See `docs/ARCHITECTURE.md` for the module map and `docs/ROADMAP.md` for what comes next.
+
+## Documentation
+
+| Document | What it is |
+| --- | --- |
+| `docs/ARCHITECTURE.md` | Stack, folder layout, module boundaries, conventions for parallel work |
+| `docs/DATA-MODEL.md` | Every table, its columns and the relationships between them |
+| `docs/API.md` | Endpoint reference with request and response shapes |
+| `docs/CODING.md` | How code systems work: ICD-10-CM now, CPT and ICF next |
+| `docs/USER-GUIDE.md` | A therapist's first day, start to finish |
+| `docs/ROADMAP.md` | What is built and what comes next |
+| `CHANGELOG.md` | What changed in each release |
 
 ## Repository layout
 
@@ -78,16 +103,20 @@ server/
       migrations/*.sql     schema, applied in filename order
       seed.ts              runSeed(): codes, exercises, measures, demo clinic + patients
     lib/                   http helpers, password hashing
+    lib/units.ts           minutes to units, per payer rule
     modules/               one directory per bounded context
       auth/                sessions, requireAuth, audit
       patients/            patient, episode, condition (diagnosis) routes
       codes/               code system search and clinic-wide usage queries
       encounters/          visits, SOAP notes, encounter-diagnosis links
-      exercises/           library + generated SVG illustrations
-      outcomes/            measure catalog, results, clinic-wide comparison
+      exercises/           library, generated SVG illustrations, Arabic patient text
+      outcomes/            measure catalog, results, goals, cadence, clinic-wide comparison
+      coding/              payers, interventions, minutes to units, quality, starter picks
+      documents/           upload, hash, links, text search, sandboxed serving
       dashboard/           summary counts
   data/icd10cm_2026.tsv    ICD-10-CM 2026 code set (public domain)
-  test/api.test.ts         integration tests
+  test/api.test.ts         integration tests over the HTTP API
+  test/units.test.ts       the minutes-to-units rules
 client/
   src/
     api.ts                 fetch wrapper

@@ -35,9 +35,11 @@ client/src/features/<module>/*            pages and components for the same cont
 Rules:
 
 - **A module owns its tables.** `patients` owns `patient`, `episode_of_care`,
-  `condition`. `codes` owns `code_system`, `code`, `code_fts`. `outcomes` owns
-  `outcome_measure_definition`, `outcome_result`. No module writes another module's
-  tables; read them with a JOIN or add a function to the owning module.
+  `condition`, `feedback`. `codes` owns `code_system`, `code`, `code_fts`. `outcomes`
+  owns `outcome_measure_definition`, `outcome_result`, `goal`, `reassessment_rule`.
+  `coding` owns `payer`, `intervention`, `intervention_performed`, `code_pick`.
+  `documents` owns `document`, `document_link`, `document_text`. No module writes another
+  module's tables; read them with a JOIN or add a function to the owning module.
 - **Routes are mounted in `server/src/app.ts`.** Adding a module means adding one line
   there plus one directory under `client/src/features/`.
 - **Shared files are stable.** `src/app.ts`, `src/db/connection.ts`,
@@ -61,11 +63,16 @@ Rules:
 | `outcome_measure_definition` | ObservationDefinition | The measure catalog with MCID/MDC |
 | `outcome_result` | Observation | One value per measure per visit |
 | `audit_log` | AuditEvent | Append-only who-did-what |
+| `payer` / `intervention` / `intervention_performed` | - | Who pays, what was done, and the units it earns |
+| `care_plan` / `goal` | CarePlan / Goal | Authorised visits, and goals with baseline and target |
+| `document` / `document_link` / `document_text` | DocumentReference | Files, what they explain, and their searchable text |
+| `feedback` | - | Per-visit patient rating, low scores flagged |
 | `import_batch` | - | Every bulk import with row counts and errors |
 
 ## API shape
 
-All routes are under `/api` and require a session cookie except `/api/auth/login`.
+`docs/API.md` is the full reference. All routes are under `/api` and require a session
+cookie except `/api/auth/login`.
 
 ```
 POST   /api/auth/login | /api/auth/logout        GET /api/auth/me
@@ -89,6 +96,13 @@ DELETE /api/outcomes/results/:id
 
 Errors are `{ "error": "human readable message" }` with a 4xx status. Success is the
 resource or `{ ok: true }`.
+
+## Language
+
+Two languages, one code path. `client/src/ui/i18n.tsx` holds the English and Arabic
+dictionaries and sets `document.documentElement.dir`. Use `t('key')` for every visible
+string and logical CSS (`margin-inline-start`, not `margin-left`). Arabic is required for
+patient-facing output first: exercise sheets, consent forms, receipts.
 
 ## Client conventions
 
