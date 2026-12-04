@@ -1,0 +1,37 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './features/auth/AuthContext';
+import LoginPage from './features/auth/LoginPage';
+import Layout from './features/layout/Layout';
+import DashboardPage from './features/dashboard/DashboardPage';
+import PatientsPage from './features/patients/PatientsPage';
+import PatientPage from './features/patients/PatientPage';
+import VisitPage from './features/patients/VisitPage';
+import CodesPage from './features/codes/CodesPage';
+import ExercisesPage from './features/exercises/ExercisesPage';
+import OutcomesPage from './features/outcomes/OutcomesPage';
+
+function Protected() {
+  const { user, loading } = useAuth();
+  if (loading) return <div style={{ padding: 40 }}>Loading...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Layout />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<Protected />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/patients" element={<PatientsPage />} />
+          <Route path="/patients/:id" element={<PatientPage />} />
+          <Route path="/visits/:id" element={<VisitPage />} />
+          <Route path="/codes" element={<CodesPage />} />
+          <Route path="/exercises" element={<ExercisesPage />} />
+          <Route path="/outcomes" element={<OutcomesPage />} />
+        </Route>
+      </Routes>
+    </AuthProvider>
+  );
+}
