@@ -105,6 +105,20 @@ rank above rare ones, and 7th-character encounter variants (`A` initial, `D` sub
 | DELETE | `/documents/:id` | Soft delete |
 | GET | `/documents/:id/file` | Original bytes, `Content-Security-Policy: default-src 'none'; sandbox` |
 
+## Patient import
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/import/patients/preview` | `{text}`: CSV or TSV with a header row. Writes nothing; returns `{headers, mapped_fields, total, ready, with_errors, duplicates, rows}` |
+| POST | `/import/patients/commit` | `{text, filename?, skip_duplicates?}`. Writes the clean rows, records an `import_batch`, returns `{rows_total, created, rejected, errors}` |
+| GET | `/import/batches` | Recent imports with row counts and errors |
+
+Column names are matched automatically, in English or Arabic: given name, family name,
+Arabic name, MRN, date of birth, sex, phone, email, national ID, address, emergency
+contact, alerts, language. Dates accept `YYYY-MM-DD` or `DD/MM/YYYY`. A row is flagged as
+a duplicate on the same national ID, the same phone, or the same family name plus phone.
+Imported patients are real (`is_synthetic = 0`), unlike the seed.
+
 ## Dashboard
 
 `GET /dashboard` returns `{active_patients, active_episodes, visits_this_week,

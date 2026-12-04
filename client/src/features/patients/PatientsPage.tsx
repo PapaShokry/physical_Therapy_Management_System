@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, post } from '../../api';
 import { useDebounced } from '../../ui/useDebounced';
+import ImportPatients from './ImportPatients';
 
 export default function PatientsPage() {
   const [q, setQ] = useState('');
   const dq = useDebounced(q);
   const [rows, setRows] = useState<any[]>([]);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [f, setF] = useState<any>({ given_name: '', family_name: '' });
   const [err, setErr] = useState('');
   const load = () => api(`/api/patients?q=${encodeURIComponent(dq)}`).then((r) => setRows(r.patients));
@@ -19,7 +21,7 @@ export default function PatientsPage() {
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   return (
     <div>
-      <div className="spread"><h1>Patients</h1><button className="btn" onClick={() => setAdding(true)}>New patient</button></div>
+      <div className="spread"><h1>Patients</h1><div className="row"><button className="btn ghost" onClick={() => setImporting(true)}>Import patients</button><button className="btn" onClick={() => setAdding(true)}>New patient</button></div></div>
       <input className="input" style={{ margin: '12px 0' }} placeholder="Search name, phone, MRN or national ID" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="card">
         <table className="t"><thead><tr><th>MRN</th><th>Name</th><th>Phone</th><th>Active episodes</th><th>Last visit</th></tr></thead>
@@ -30,6 +32,7 @@ export default function PatientsPage() {
               <td>{p.phone}</td><td>{p.active_episodes}</td><td className="muted">{p.last_visit?.slice(0, 10) ?? '-'}</td></tr>))}
             {!rows.length && <tr><td colSpan={5} className="muted">No patients found.</td></tr>}</tbody></table>
       </div>
+      {importing && <ImportPatients onClose={() => setImporting(false)} onDone={load} />}
       {adding && (
         <div className="modal-veil" onClick={() => setAdding(false)}><div className="modal" onClick={(e) => e.stopPropagation()}>
           <h2>New patient</h2>

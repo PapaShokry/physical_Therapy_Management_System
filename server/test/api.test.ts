@@ -194,3 +194,28 @@ test('coding quality counts the gaps it reports', async () => {
   const picks = (await call('GET', '/api/coding/picks?region=knee')).body.picks;
   assert.ok(picks.length > 0 && picks.every((p: any) => p.body_region === 'knee'));
 });
+
+test('patient import previews without writing, then commits and records the batch', async () => {
+  const csv = 'First Name,Last Name,Phone,Date of Birth,Sex,National ID\n'
+    + 'Nada,Samir,+201000000901,12/04/1990,female,29004121234567\n'
+    + 'Same,Phone,+201000000001,,male,\n'
+    + 'Bad,Date,+201000000902,not-a-date,male,\n';
+  const before = (await call('GET', '/api/patients')).body.patients.length;
+  const preview = await call('POST', '/api/import/patients/preview', { text: csv });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.total, 3);
+  assert.equal(preview.body.ready, 1);
+  assert.equal(preview.body.with_errors, 1);
+  assert.equal(preview.body.duplicates, 1);
+  assert.equal((await call('GET', '/api/patients')).body.patients.length, before, 'preview must not write');
+  const commit = await call('POST', '/api/import/patients/commit', { text: csv, filename: 'list.csv' });
+  assert.equal(commit.status, 201);
+  assert.equal(commit.body.created, 1);
+  const after = (await call('GET', '/api/patients')).body.patients;
+  assert.equal(after.length, before + 1);
+  const nada = after.find((p: any) => p.family_name === 'Samir');
+  assert.equal(nada.is_synthetic, 0, 'imported patients are real, never synthetic');
+  const batches = (await call('GET', '/api/import/batches')).body.batches;
+  assert.equal(batches[0].kind, 'patients');
+  assert.ok(batches.some((b: any) => b.kind === 'interventions'));
+});

@@ -39,7 +39,7 @@ Demo logins created by the seed (change them on any real install):
 | Front desk | frontdesk@demo.physioflow.app | demo-frontdesk-2026 |
 
 ```bash
-npm test    # 20 tests: the HTTP API on a throwaway database, plus the unit rules
+npm test    # 21 tests: the HTTP API on a throwaway database, plus the unit rules
 ```
 
 The database file is `server/data/physioflow.db` (git-ignored). Delete it and re-run
@@ -73,6 +73,9 @@ The database file is `server/data/physioflow.db` (git-ignored). Delete it and re
 - **Goals and cadence**: goals with baseline and target and a progress bar, plus a
   per-measure re-assessment cadence that raises a "due" prompt.
 - **Visit feedback**: 1-5 per visit, with low scores flagged for follow-up.
+- **Patient import**: paste a spreadsheet export, preview what will be created, merged or
+  rejected (duplicates found by national ID, phone, or name plus phone), then commit; every
+  import is recorded as a batch.
 - **Arabic from day one**: English and Arabic dictionaries, a language switch, RTL
   layout, and Arabic patient-education text for every exercise.
 
@@ -113,6 +116,7 @@ server/
       outcomes/            measure catalog, results, goals, cadence, clinic-wide comparison
       coding/              payers, interventions, minutes to units, quality, starter picks
       documents/           upload, hash, links, text search, sandboxed serving
+      imports/             patient list import with preview and duplicate detection
       dashboard/           summary counts
   data/icd10cm_2026.tsv    ICD-10-CM 2026 code set (public domain)
   test/api.test.ts         integration tests over the HTTP API

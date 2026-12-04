@@ -2,7 +2,7 @@
 
 ## 0.2.0 - 4 December 2026
 
-Everything below is in the running app and covered by tests (20 at this release).
+Everything below is in the running app and covered by tests (21 at this release).
 
 ### Coding beyond ICD-10
 - **Payers with a unit rule.** Each payer carries `eight_minute`, `midpoint` or `flat`,
@@ -38,6 +38,13 @@ Everything below is in the running app and covered by tests (20 at this release)
 - **Safe preview**: files are served with `Content-Security-Policy: default-src 'none';
   sandbox` and `nosniff`, never inside the app's origin.
 - Review status (`new` → `reviewed`) and soft delete.
+
+### Patient import
+- Paste a CSV or TSV export: column names are matched automatically (English or Arabic),
+  dates accept both common formats, and a preview reports ready rows, rows with errors and
+  duplicates before anything is written.
+- Commit writes in one transaction and records an `import_batch` with row counts and
+  errors. Imported patients are real records, never flagged synthetic.
 
 ### Arabic
 - An i18n layer with English and Arabic dictionaries, a language switch in the sidebar,
