@@ -85,7 +85,9 @@ The database file is `server/data/physioflow.db` (git-ignored). Delete it and re
 
 - **Consent.** Staff show a QR code; the patient signs on their own phone. Starter wording is a template: have your clinic and its lawyer review it before real use. Set `PHYSIOFLOW_PUBLIC_URL` so the QR points at your real address.
 
-Not built yet: real OCR, ICF import, WhatsApp, multi-branch, Arabic page bodies. Roles are enforced on the server for every route (see Roles below).
+Arabic covers navigation, page headings, and the labels, buttons, table headers and help text on every screen (about 200 phrases in `client/src/ui/phrases-ar.ts`), the consent page and the exercise sheets. Still English: data values such as statuses and visit types, some conditional button labels, patient-entered text, server error messages, and the database-driven catalogs other than exercises and interventions. The Arabic was written by the build, not a native clinical translator, so have a clinician read it before patients see it.
+
+Not built yet: real OCR, ICF import, WhatsApp, multi-branch. Roles are enforced on the server for every route (see Roles below).
 See `docs/ARCHITECTURE.md` for the module map and `docs/ROADMAP.md` for what comes next.
 
 ## Roles

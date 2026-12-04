@@ -1,3 +1,4 @@
+import { useI18n } from '../../ui/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, del, patch, post } from '../../api';
@@ -7,6 +8,7 @@ interface Props { patientId: number; diagnoses: any[]; visits: any[] }
 const TYPES = ['imaging', 'lab', 'referral', 'letter', 'consent', 'report', 'photo', 'insurance', 'invoice', 'other'];
 
 export default function DocumentsCard({ patientId, diagnoses, visits }: Props) {
+  const { t } = useI18n();
   const [docs, setDocs] = useState<any[]>([]);
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState('');
@@ -58,8 +60,8 @@ export default function DocumentsCard({ patientId, diagnoses, visits }: Props) {
 
   return (
     <div className="card">
-      <div className="spread"><h2>Documents</h2><button className="btn ghost" onClick={() => setAdding(!adding)}>Upload document</button></div>
-      <input className="input" style={{ margin: '8px 0' }} placeholder="Search all document text (clinic-wide), e.g. disc bulge" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="spread"><h2>{t('Documents')}</h2><button className="btn ghost" onClick={() => setAdding(!adding)}>{t('Upload document')}</button></div>
+      <input className="input" style={{ margin: '8px 0' }} placeholder={t('Search all document text (clinic-wide), e.g. disc bulge')} value={q} onChange={(e) => setQ(e.target.value)} />
       {hits.length > 0 && (
         <div className="card" style={{ background: 'var(--mint)', marginBottom: 10 }}>
           {hits.map((h) => (
@@ -70,7 +72,7 @@ export default function DocumentsCard({ patientId, diagnoses, visits }: Props) {
           ))}
         </div>
       )}
-      <table className="t"><thead><tr><th>Type</th><th>Title</th><th>Date</th><th>Linked to</th><th>Status</th><th></th></tr></thead><tbody>
+      <table className="t"><thead><tr><th>{t('Type')}</th><th>{t('Title')}</th><th>{t('Date')}</th><th>{t('Linked to')}</th><th>{t('Status')}</th><th></th></tr></thead><tbody>
         {docs.map((d) => (
           <tr key={d.id}>
             <td><span className="chip grey">{d.type}</span></td>
@@ -80,35 +82,35 @@ export default function DocumentsCard({ patientId, diagnoses, visits }: Props) {
             <td className="small">{d.linked_diagnoses ? <span className="mono">{d.linked_diagnoses}</span> : null}{d.linked_visits ? ` · ${d.linked_visits} visit(s)` : null}{!d.linked_diagnoses && !d.linked_visits ? <span className="muted">-</span> : null}</td>
             <td><span className={`chip ${d.review_status === 'reviewed' ? '' : 'amber'}`}>{d.review_status}</span></td>
             <td className="row">
-              {d.review_status === 'new' && <button className="btn ghost" style={{ padding: '3px 9px' }} onClick={async () => { await patch(`/api/documents/${d.id}`, { review_status: 'reviewed' }); load(); }}>Review</button>}
-              <button className="btn danger" style={{ padding: '3px 9px' }} onClick={async () => { if (confirm('Remove this document from the record?')) { await del(`/api/documents/${d.id}`); load(); } }}>Remove</button>
+              {d.review_status === 'new' && <button className="btn ghost" style={{ padding: '3px 9px' }} onClick={async () => { await patch(`/api/documents/${d.id}`, { review_status: 'reviewed' }); load(); }}>{t('Review')}</button>}
+              <button className="btn danger" style={{ padding: '3px 9px' }} onClick={async () => { if (confirm('Remove this document from the record?')) { await del(`/api/documents/${d.id}`); load(); } }}>{t('Remove')}</button>
             </td>
           </tr>
         ))}
-        {!docs.length && <tr><td colSpan={6} className="muted">No documents yet. Upload a referral, an imaging report or a consent form.</td></tr>}
+        {!docs.length && <tr><td colSpan={6} className="muted">{t('No documents yet. Upload a referral, an imaging report or a consent form.')}</td></tr>}
       </tbody></table>
 
       {adding && (
         <div className="card" style={{ marginTop: 12, background: '#FAFCFB' }}>
           <div className="row">
-            <div style={{ flex: 1 }}><label className="f">File</label><input ref={fileRef} type="file" className="input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx" /></div>
-            <div style={{ width: 150 }}><label className="f">Type</label><select className="input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div style={{ flex: 1 }}><label className="f">{t('File')}</label><input ref={fileRef} type="file" className="input" accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx" /></div>
+            <div style={{ width: 150 }}><label className="f">{t('Type')}</label><select className="input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
           </div>
           <div className="row">
-            <div style={{ flex: 2 }}><label className="f">Title</label><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="MRI lumbar spine - 12 Nov 2026" /></div>
-            <div style={{ flex: 1 }}><label className="f">Document date</label><input className="input" type="date" value={form.doc_date} onChange={(e) => setForm({ ...form, doc_date: e.target.value })} /></div>
+            <div style={{ flex: 2 }}><label className="f">{t('Title')}</label><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="MRI lumbar spine - 12 Nov 2026" /></div>
+            <div style={{ flex: 1 }}><label className="f">{t('Document date')}</label><input className="input" type="date" value={form.doc_date} onChange={(e) => setForm({ ...form, doc_date: e.target.value })} /></div>
           </div>
-          <label className="f">Source (facility or doctor on the document)</label>
+          <label className="f">{t('Source (facility or doctor on the document)')}</label>
           <input className="input" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} />
-          <label className="f">Link to a diagnosis or visit (optional)</label>
+          <label className="f">{t('Link to a diagnosis or visit (optional)')}</label>
           <select className="input" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })}>
-            <option value="">Not linked yet</option>
+            <option value="">{t('Not linked yet')}</option>
             {diagnoses.map((d) => <option key={d.id} value={`condition:${d.id}`}>{d.code} {d.display}</option>)}
             {visits.map((v) => <option key={v.id} value={`encounter:${v.id}`}>Visit {v.encounter_date.slice(0, 10)}</option>)}
           </select>
           {msg && <div className="alert-banner" style={{ marginTop: 8 }}>{msg}</div>}
           <div className="row" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
-            <button className="btn ghost" onClick={() => setAdding(false)}>Cancel</button>
+            <button className="btn ghost" onClick={() => setAdding(false)}>{t('Cancel')}</button>
             <button className="btn" disabled={busy} onClick={upload}>{busy ? 'Uploading...' : 'Upload'}</button>
           </div>
         </div>

@@ -25,9 +25,9 @@ export default function ExercisesPage() {
         </div></div>
       <div className="tagline">{rows.length} exercises. Illustrations are drawn for this app, not copied from any commercial library.</div>
       <div className="row no-print" style={{ margin: '12px 0' }}>
-        <input className="input" placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input" style={{ width: 160 }} value={region} onChange={(e) => setRegion(e.target.value)}><option value="">All regions</option>{filters.regions.map((r: string) => <option key={r}>{r}</option>)}</select>
-        <select className="input" style={{ width: 160 }} value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All types</option>{filters.categories.map((r: string) => <option key={r}>{r}</option>)}</select>
+        <input className="input" placeholder={t('Search exercises')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input" style={{ width: 160 }} value={region} onChange={(e) => setRegion(e.target.value)}><option value="">{t('All regions')}</option>{filters.regions.map((r: string) => <option key={r}>{r}</option>)}</select>
+        <select className="input" style={{ width: 160 }} value={category} onChange={(e) => setCategory(e.target.value)}><option value="">{t('All types')}</option>{filters.categories.map((r: string) => <option key={r}>{r}</option>)}</select>
       </div>
       <div className="grid no-print" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
         {rows.map((x) => (<div key={x.id} className="card" style={{ cursor: 'pointer', padding: 10 }} onClick={() => show(x.id)}>
@@ -53,8 +53,8 @@ export default function ExercisesPage() {
             </div>)}
         </div>
         <div className="row no-print" style={{ marginTop: 14, justifyContent: 'flex-end' }}>
-          <button className="btn ghost" onClick={() => window.print()}>Print for patient</button>
-          <button className="btn" onClick={() => setOpen(null)}>Close</button>
+          <button className="btn ghost" onClick={() => window.print()}>{t('Print for patient')}</button>
+          <button className="btn" onClick={() => setOpen(null)}>{t('Close')}</button>
         </div>
       </div></div>)}
     </div>

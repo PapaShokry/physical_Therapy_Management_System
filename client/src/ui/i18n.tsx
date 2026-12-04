@@ -1,6 +1,7 @@
 // Two languages from day one: English for staff, Arabic for patient-facing output.
 // Every visible string goes through t() so a new language is a dictionary, not a
 // rewrite. The direction switch drives logical CSS, so the layout mirrors itself.
+import { PHRASES_AR } from './phrases-ar';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type Lang = 'en' | 'ar';
@@ -49,7 +50,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang, dir]);
   const value = useMemo<Ctx>(() => ({
     lang, dir, setLang: setLangState,
-    t: (key) => DICT[key]?.[lang] ?? key,
+    t: (key) => DICT[key]?.[lang] ?? (lang === 'ar' ? PHRASES_AR[key] : undefined) ?? key,
   }), [lang, dir]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

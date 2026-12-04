@@ -45,13 +45,13 @@ export default function SchedulePage() {
 
   return (
     <div>
-      <div className="spread"><h1>{t('nav.schedule')}</h1><button className="btn" onClick={() => openForm()}>New appointment</button></div>
+      <div className="spread"><h1>{t('nav.schedule')}</h1><button className="btn" onClick={() => openForm()}>{t('New appointment')}</button></div>
       <div className="row" style={{ margin: '12px 0' }}>
-        <button className="btn ghost" onClick={() => setStart(addDays(start, -7))}>Previous week</button>
-        <button className="btn ghost" onClick={() => setStart(weekStart(new Date()))}>This week</button>
-        <button className="btn ghost" onClick={() => setStart(addDays(start, 7))}>Next week</button>
+        <button className="btn ghost" onClick={() => setStart(addDays(start, -7))}>{t('Previous week')}</button>
+        <button className="btn ghost" onClick={() => setStart(weekStart(new Date()))}>{t('This week')}</button>
+        <button className="btn ghost" onClick={() => setStart(addDays(start, 7))}>{t('Next week')}</button>
         <select className="input" style={{ width: 220 }} value={pract} onChange={(e) => setPract(e.target.value)}>
-          <option value="">All practitioners</option>{practs.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+          <option value="">{t('All practitioners')}</option>{practs.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
       </div>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
         {days.map((d) => {
@@ -60,7 +60,7 @@ export default function SchedulePage() {
             <div className="card" key={iso(d)} style={{ minHeight: 140, padding: 10 }}>
               <div className="spread"><b className="small">{d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</b>
                 <button className="btn ghost" style={{ padding: '0 6px' }} aria-label="Add" onClick={() => openForm('', iso(d))}>+</button></div>
-              {list.length === 0 && <div className="muted small" style={{ marginTop: 8 }}>No appointments</div>}
+              {list.length === 0 && <div className="muted small" style={{ marginTop: 8 }}>{t('No appointments')}</div>}
               {list.map((a) => (
                 <div key={a.id} style={{ borderTop: '1px solid #E3E8E6', marginTop: 8, paddingTop: 6, opacity: ['cancelled', 'no_show'].includes(a.status) ? 0.6 : 1 }}>
                   <div className="mono small">{a.starts_at.slice(11)}-{a.ends_at.slice(11)} {a.room ?? ''}</div>
@@ -68,43 +68,43 @@ export default function SchedulePage() {
                   <div className="small muted">{a.visit_type} - {a.practitioner}</div>
                   <span className={`chip ${chip[a.status]}`}>{a.status.replace('_', ' ')}</span>
                   <div className="row" style={{ marginTop: 4, flexWrap: 'wrap' }}>
-                    {a.encounter_id ? <Link to={`/visits/${a.encounter_id}`} className="small">Open visit</Link>
-                      : a.status === 'scheduled' && <button className="btn" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => checkIn(a.id)}>Check in</button>}
+                    {a.encounter_id ? <Link to={`/visits/${a.encounter_id}`} className="small">{t('Open visit')}</Link>
+                      : a.status === 'scheduled' && <button className="btn" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => checkIn(a.id)}>{t('Check in')}</button>}
                     {a.status === 'scheduled' && <>
-                      <button className="btn ghost" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => setStatus(a.id, 'no_show')}>No-show</button>
-                      <button className="btn ghost" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => setStatus(a.id, 'cancelled')}>Cancel</button></>}
+                      <button className="btn ghost" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => setStatus(a.id, 'no_show')}>{t('No-show')}</button>
+                      <button className="btn ghost" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => setStatus(a.id, 'cancelled')}>{t('Cancel')}</button></>}
                   </div>
                 </div>))}
             </div>);
         })}
       </div>
-      <div className="card" style={{ marginTop: 14 }}><h2>Active patients with nothing booked</h2>
-        {unbooked.length === 0 ? <div className="muted small">Everyone with an active episode has a future appointment.</div> :
-          <table className="t"><thead><tr><th>Patient</th><th>MRN</th><th>Last visit</th><th></th></tr></thead><tbody>
+      <div className="card" style={{ marginTop: 14 }}><h2>{t('Active patients with nothing booked')}</h2>
+        {unbooked.length === 0 ? <div className="muted small">{t('Everyone with an active episode has a future appointment.')}</div> :
+          <table className="t"><thead><tr><th>{t('Patient')}</th><th>{t('MRN')}</th><th>{t('Last visit')}</th><th></th></tr></thead><tbody>
             {unbooked.map((p) => (<tr key={p.id}><td><Link to={`/patients/${p.id}`}>{p.given_name} {p.family_name}</Link></td><td className="mono">{p.mrn}</td><td>{p.last_visit?.slice(0, 10) ?? '-'}</td>
-              <td><button className="btn ghost" onClick={() => openForm(String(p.id))}>Book</button></td></tr>))}</tbody></table>}
+              <td><button className="btn ghost" onClick={() => openForm(String(p.id))}>{t('Book')}</button></td></tr>))}</tbody></table>}
       </div>
       {form && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div className="card" style={{ width: 420 }}>
-            <h2>New appointment</h2>
-            <label className="small">Patient<select className="input" value={form.patient_id} onChange={(e) => setForm({ ...form, patient_id: e.target.value })}>
-              <option value="">Choose...</option>{patients.map((p) => <option key={p.id} value={p.id}>{p.given_name} {p.family_name} ({p.mrn})</option>)}</select></label>
-            <label className="small">Practitioner<select className="input" value={form.practitioner_id} onChange={(e) => setForm({ ...form, practitioner_id: e.target.value })}>
-              <option value="">Me</option>{practs.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+            <h2>{t('New appointment')}</h2>
+            <label className="small">{t('Patient')}<select className="input" value={form.patient_id} onChange={(e) => setForm({ ...form, patient_id: e.target.value })}>
+              <option value="">{t('Choose...')}</option>{patients.map((p) => <option key={p.id} value={p.id}>{p.given_name} {p.family_name} ({p.mrn})</option>)}</select></label>
+            <label className="small">{t('Practitioner')}<select className="input" value={form.practitioner_id} onChange={(e) => setForm({ ...form, practitioner_id: e.target.value })}>
+              <option value="">{t('Me')}</option>{practs.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
             <div className="row">
-              <label className="small">Day<input className="input" type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} /></label>
-              <label className="small">From<input className="input" type="time" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></label>
-              <label className="small">To<input className="input" type="time" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></label></div>
+              <label className="small">{t('Day')}<input className="input" type="date" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} /></label>
+              <label className="small">{t('From')}<input className="input" type="time" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></label>
+              <label className="small">{t('To')}<input className="input" type="time" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></label></div>
             <div className="row">
-              <label className="small">Type<select className="input" value={form.visit_type} onChange={(e) => setForm({ ...form, visit_type: e.target.value })}>
+              <label className="small">{t('Type')}<select className="input" value={form.visit_type} onChange={(e) => setForm({ ...form, visit_type: e.target.value })}>
                 {['evaluation', 'followup', 'reassessment', 'discharge'].map((x) => <option key={x}>{x}</option>)}</select></label>
-              <label className="small">Room<input className="input" value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} /></label></div>
+              <label className="small">{t('Room')}<input className="input" value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} /></label></div>
             {error && <div style={{ color: '#B3261E', margin: '8px 0' }}>{error}</div>}
             <div className="row" style={{ marginTop: 10 }}>
-              <button className="btn" disabled={!form.patient_id} onClick={() => save(false)}>Book</button>
-              {error.includes('already booked') && <button className="btn ghost" onClick={() => save(true)}>Book anyway</button>}
-              <button className="btn ghost" onClick={() => setForm(null)}>Cancel</button></div>
+              <button className="btn" disabled={!form.patient_id} onClick={() => save(false)}>{t('Book')}</button>
+              {error.includes('already booked') && <button className="btn ghost" onClick={() => save(true)}>{t('Book anyway')}</button>}
+              <button className="btn ghost" onClick={() => setForm(null)}>{t('Cancel')}</button></div>
           </div></div>)}
     </div>
   );

@@ -1,8 +1,10 @@
+import { useI18n } from '../../ui/i18n';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 
 export default function LoginPage() {
+  const { t } = useI18n();
   const { login } = useAuth();
   const nav = useNavigate();
   const [email, setEmail] = useState('');
@@ -25,7 +27,7 @@ export default function LoginPage() {
           <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--teal)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 800 }}>PF</div>
           <h1 style={{ margin: 0 }}>PhysioFlow</h1>
         </div>
-        <p className="muted small" style={{ marginBottom: 18 }}>Physiotherapy clinic management</p>
+        <p className="muted small" style={{ marginBottom: 18 }}>{t('Physiotherapy clinic management')}</p>
         <label className="f">Email</label>
         <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
         <label className="f">Password</label>

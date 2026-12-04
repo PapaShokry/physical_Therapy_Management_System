@@ -1,9 +1,11 @@
+import { useI18n } from '../../ui/i18n';
 import { useState } from 'react';
 import { post } from '../../api';
 
 // Paste a spreadsheet export (CSV or TSV, header row required). Preview writes
 // nothing; commit writes the clean rows and records the batch.
 export default function ImportPatients({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+  const { t } = useI18n();
   const [text, setText] = useState('');
   const [preview, setPreview] = useState<any>(null);
   const [result, setResult] = useState<any>(null);
@@ -27,8 +29,8 @@ export default function ImportPatients({ onDone, onClose }: { onDone: () => void
 
   return (
     <div className="modal-veil" onClick={onClose}><div className="modal" style={{ width: 820 }} onClick={(e) => e.stopPropagation()}>
-      <h2>Import patients</h2>
-      <p className="muted small">Paste the rows from Excel or a CSV, including the header row. Column names are matched automatically: given name, family name, phone, date of birth, sex, national ID, address, alerts. Nothing is written until you confirm.</p>
+      <h2>{t('Import patients')}</h2>
+      <p className="muted small">{t('Paste the rows from Excel or a CSV, including the header row. Column names are matched automatically: given name, family name, phone, date of birth, sex, national ID, address, alerts. Nothing is written until you confirm.')}</p>
       <textarea className="input" rows={7} placeholder={'First Name,Last Name,Phone,Date of Birth,Sex,National ID\nAhmed,Ali,+201000000099,1985-04-12,male,28504121234567'}
         value={text} onChange={(e) => { setText(e.target.value); setPreview(null); setResult(null); }} />
       {msg && <div className="alert-banner" style={{ marginTop: 8 }}>{msg}</div>}
@@ -42,7 +44,7 @@ export default function ImportPatients({ onDone, onClose }: { onDone: () => void
             <span className="muted small">columns matched: {preview.mapped_fields.join(', ')}</span>
           </div>
           <div style={{ maxHeight: 260, overflow: 'auto' }}>
-            <table className="t"><thead><tr><th>Line</th><th>Name</th><th>Phone</th><th>DOB</th><th>Check</th></tr></thead><tbody>
+            <table className="t"><thead><tr><th>{t('Line')}</th><th>{t('Name')}</th><th>{t('Phone')}</th><th>{t('DOB')}</th><th>{t('Check')}</th></tr></thead><tbody>
               {preview.rows.map((r: any) => (<tr key={r.line}>
                 <td className="muted">{r.line}</td>
                 <td>{r.data.given_name} {r.data.family_name}</td>
@@ -63,8 +65,8 @@ export default function ImportPatients({ onDone, onClose }: { onDone: () => void
       )}
 
       <div className="row" style={{ marginTop: 14, justifyContent: 'flex-end' }}>
-        <button className="btn ghost" onClick={onClose}>Close</button>
-        <button className="btn ghost" disabled={busy || !text.trim()} onClick={runPreview}>Preview</button>
+        <button className="btn ghost" onClick={onClose}>{t('Close')}</button>
+        <button className="btn ghost" disabled={busy || !text.trim()} onClick={runPreview}>{t('Preview')}</button>
         <button className="btn" disabled={busy || !preview || preview.ready === 0} onClick={runCommit}>Import {preview ? preview.ready : 0}</button>
       </div>
     </div></div>
